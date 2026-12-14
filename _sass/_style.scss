@@ -161,4 +161,43 @@ code {
     margin: 0;
     display: block;
   }
+
+  span {
+    font-size: 1.8rem;   // increases the title size (adjust to taste, e.g., 1.25rem - 1.6rem)
+    font-weight: 700;    // makes the title bold like a header
+    line-height: 1.2;    // keeps the text vertically centered with the icon
+  }
+}
+.nav-header {
+  display: flex;
+  align-items: center;
+  column-gap: 3.5rem; // increases horizontal space between logo text and search bar
+  row-gap: 0.75rem;   // keeps vertical space compact when stacked on narrow screens
+  flex-wrap: wrap;
+}
+
+#search {
+  flex: 1;          // stretches the search bar to fill all remaining space
+  min-width: 300px; // prevents it from getting too squished before wrapping on mobile
+  position: relative;
+
+  .pagefind-ui__search-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.75rem;
+    line-height: 1;
+  }
+
+  .pagefind-ui__drawer {
+    position: absolute;
+    left: 0;        // aligns the dropdown with the left edge of the wider search bar
+    right: 0;       // stretches the dropdown to match the full width of the search bar
+    width: auto;
+    background: #fff;
+    padding: 0 1rem 1rem;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    z-index: 100;
+  }
 }

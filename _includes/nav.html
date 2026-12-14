@@ -1,13 +1,16 @@
-<div>
-  <a class="internal-link site-logo" href="{{ site.baseurl }}/">
-    <img src="{{ site.baseurl }}/assets/logo.svg" alt="{{ site.title }}">
-    <span>{{ site.title }}</span>
-  </a>
+<div class="nav-header">
+  <div>
+    <a class="internal-link site-logo" href="{{ site.baseurl }}/">
+      <img src="{{ site.baseurl }}/assets/logo.svg" alt="{{ site.title }}">
+      <span>{{ site.title }}</span>
+    </a>
+  </div>
+
+  <div id="search"></div>
 </div>
 
 <link href="/pagefind/pagefind-ui.css" rel="stylesheet">
 <script src="/pagefind/pagefind-ui.js"></script>
-<div id="search"></div>
 <script>
   window.addEventListener('DOMContentLoaded', () => {
     new PagefindUI({ element: "#search", showSubResults: true });
