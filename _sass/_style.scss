@@ -1,11 +1,20 @@
-$color-primary: hsl(0, 0%, 10%);
-$color-text: hsl(0, 0%, 20%);
-$color-subtext: hsl(0, 0%, 30%);
-$color-border: hsl(0, 0%, 85%);
-$color-box-background: mix($color-primary, white, 4%);
+$color-bg: #181a1b;
+$color-primary: #e8e6e3;
+$color-text: #d8d4cf;
+$color-subtext: #9e9689;
+$color-border: #3a3e41;
+$color-box-background: #202324;
+$color-link: #3391ff;
+$color-link-hover: #5aa7ff;
 $border-radius: 4px;
 $font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial,
   sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol;
+
+html,
+body {
+  background-color: $color-bg;
+  color: $color-text;
+}
 
 body {
   box-sizing: content-box;
@@ -14,13 +23,17 @@ body {
   line-height: 1.7;
   padding: 4vh 6vw;
   overflow-x: hidden;
-  color: $color-text;
   font-size: 1rem;
   max-width: 63em;
 
   @media (min-width: 820px) {
     font-size: 1.2rem;
   }
+}
+
+::selection {
+  background: #004daa;
+  color: $color-primary;
 }
 
 time {
@@ -32,7 +45,7 @@ time {
 footer {
   margin: 2em 0;
   font-size: 0.8em;
-  color: mix($color-text, white, 80%);
+  color: $color-subtext;
   padding-top: 1em;
 }
 
@@ -49,6 +62,7 @@ blockquote {
   margin: 0;
   font-size: 0.88em;
   background: $color-box-background;
+  border-left: 3px solid $color-border;
   border-radius: $border-radius;
 
   p {
@@ -70,6 +84,7 @@ h3,
 h4,
 h5,
 h6 {
+  color: $color-primary;
   line-height: 1.3;
   margin-bottom: 0;
   padding-bottom: 0;
@@ -80,18 +95,21 @@ a {
   padding: 0 0.1em;
   text-decoration: none;
   border-bottom: 1px solid $color-border;
-  color: $color-primary;
+  color: $color-link;
+
   &:hover {
-    color: black !important;
-    background: #fffaf1;
+    color: $color-link-hover;
+    background: #26292b;
   }
+
   &:after {
     position: relative;
     top: -0.5em;
     font-size: 0.7em;
     content: "↗";
-    color: #aaaaaa;
+    color: $color-subtext;
   }
+
   &.internal-link:after,
   &.footnote:after,
   &.reversefootnote:after {
@@ -100,8 +118,9 @@ a {
 }
 
 *:focus {
-  background: #ffe8bc !important;
-  color: black !important;
+  outline: 2px solid $color-link;
+  background: #26292b;
+  color: $color-primary;
 }
 
 nav {
@@ -123,26 +142,45 @@ nav {
 
 .backlink-box {
   background: $color-box-background;
+  border: 1px solid $color-border;
   padding: 1em;
   border-radius: $border-radius;
 }
 
 code {
-  background: #f5f5f5;
-  padding: 0.1em 0.2em;
-  border-radius: 4px;
+  background: $color-box-background;
+  color: $color-primary;
+  border: 1px solid $color-border;
+  padding: 0.1em 0.3em;
+  border-radius: $border-radius;
 }
 
 .invalid-link {
-  color: #444444;
+  color: $color-subtext;
   cursor: help;
-  background: #fafafa;
-  padding: 0 0.1em;
+  background: $color-box-background;
+  padding: 0 0.2em;
+  border-radius: 3px;
 }
 
 .invalid-link-brackets {
-  color: #ccc;
+  color: #5a5f63;
   cursor: help;
+}
+
+#tooltip-wrapper {
+  background: $color-box-background;
+  color: $color-text;
+  border: 1px solid $color-border;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+.nav-header {
+  display: flex;
+  align-items: center;
+  column-gap: 3.5rem;
+  row-gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .site-logo {
@@ -154,6 +192,7 @@ code {
   padding: 0.4rem 0.6rem;
   margin-left: -0.6rem;
   border-radius: 6px;
+  color: $color-primary;
 
   img {
     height: 32px;
@@ -163,23 +202,22 @@ code {
   }
 
   span {
-    font-size: 1.8rem;   // increases the title size (adjust to taste, e.g., 1.25rem - 1.6rem)
-    font-weight: 700;    // makes the title bold like a header
-    line-height: 1.2;    // keeps the text vertically centered with the icon
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1.2;
   }
-}
-.nav-header {
-  display: flex;
-  align-items: center;
-  column-gap: 3.5rem; // increases horizontal space between logo text and search bar
-  row-gap: 0.75rem;   // keeps vertical space compact when stacked on narrow screens
-  flex-wrap: wrap;
 }
 
 #search {
-  flex: 1;          // stretches the search bar to fill all remaining space
-  min-width: 300px; // prevents it from getting too squished before wrapping on mobile
+  flex: 1;
+  min-width: 300px;
   position: relative;
+
+  --pagefind-ui-primary: #3391ff;
+  --pagefind-ui-text: #e8e6e3;
+  --pagefind-ui-background: #202324;
+  --pagefind-ui-border: #3a3e41;
+  --pagefind-ui-tag: #181a1b;
 
   .pagefind-ui__search-clear {
     display: inline-flex;
@@ -187,17 +225,20 @@ code {
     justify-content: center;
     padding: 0 0.75rem;
     line-height: 1;
+    background-color: #26292b;
+    color: #e8e6e3;
   }
 
   .pagefind-ui__drawer {
     position: absolute;
-    left: 0;        // aligns the dropdown with the left edge of the wider search bar
-    right: 0;       // stretches the dropdown to match the full width of the search bar
+    left: 0;
+    right: 0;
     width: auto;
-    background: #fff;
+    background: #202324;
+    border: 1px solid #3a3e41;
     padding: 0 1rem 1rem;
     border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
     z-index: 100;
   }
 }
