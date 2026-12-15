@@ -40,6 +40,11 @@
   <meta property="og:image" content="{{ site.url }}{{ page.image }}">
   {% endif %}
 
+  {% if page.jsxgraph %}
+  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/jsxgraph@1.14.4/distrib/jsxgraph.min.css" />
+  <script type="text/javascript" charset="UTF-8" src="https://cdn.jsdelivr.net/npm/jsxgraph@1.14.4/distrib/jsxgraphcore.min.js"></script>
+  {% endif %}
+
   <title>
     {% if page.id == "home" %}
       {{ site.title }}

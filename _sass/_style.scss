@@ -153,6 +153,7 @@ code {
   border: 1px solid $color-border;
   padding: 0.1em 0.3em;
   border-radius: $border-radius;
+  white-space: nowrap;
 }
 
 .invalid-link {
@@ -241,4 +242,93 @@ code {
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
     z-index: 100;
   }
+}
+
+// Ensure grid tracks and inner article wrappers never expand past the mobile viewport
+#notes-entry-container,
+#notes-entry-container > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jxg-scroll-wrapper {
+  box-sizing: border-box;
+  display: flex;           // Prevents flex/block children from collapsing or overflowing
+  width: 100%;
+  max-width: 522px;        // 520px inner canvas + 2px left/right border
+  margin: 1.5em auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid $color-border;
+  border-radius: $border-radius;
+  background-color: $color-box-background;
+}
+
+.jxg-embed {
+  box-sizing: border-box;
+  flex: 0 0 520px;         // Locks exact 520px width inside the flex scroll container
+  width: 520px;
+  height: 292px;
+  margin: 0;
+  padding: 0;
+  border: none !important;
+  background-color: $color-box-background;
+
+  svg {
+    display: block;
+    width: 520px !important;
+    height: 292px !important;
+  }
+
+  svg,
+  svg *,
+  *:focus {
+    outline: none !important;
+    background: transparent !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+}
+
+@keyframes jxg-basket-border-pulse {
+  0%, 100% {
+    stroke-opacity: 1;
+    stroke-width: 3px;
+    filter: drop-shadow(0 0 6px rgba(229, 169, 60, 0.85));
+  }
+  50% {
+    stroke-opacity: 0.25;
+    stroke-width: 1.5px;
+    filter: drop-shadow(0 0 0px rgba(229, 169, 60, 0));
+  }
+}
+
+@keyframes jxg-basket-fill-pulse {
+  0%, 100% {
+    fill-opacity: 0.28;
+  }
+  50% {
+    fill-opacity: 0.08;
+  }
+}
+
+.jxg-embed .jxg-clickable-border {
+  animation: jxg-basket-border-pulse 1.8s ease-in-out infinite;
+  cursor: pointer;
+}
+
+.jxg-embed .jxg-clickable-basket {
+  animation: jxg-basket-fill-pulse 1.8s ease-in-out infinite;
+  cursor: pointer;
+}
+
+.jxg-embed .jxg-dimmed {
+  filter: brightness(0.35) saturate(0.4);
+  transition: filter 0.35s ease;
+}
+
+.jxg-embed .jxg-active-stage {
+  filter: brightness(1) saturate(1);
+  transition: filter 0.35s ease;
 }
