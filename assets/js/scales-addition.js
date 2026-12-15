@@ -289,7 +289,7 @@
       if (!startTime) startTime = timestamp;
       const t = (timestamp - startTime) / 1000;
       // Smooth sine wave in [0, 1] (~1.25 Hz)
-const wave = 0.5 + 0.5 * Math.sin(t * Math.PI * 2.5);
+const wave = 0.5 + 0.5 * Math.cos(t * Math.PI * 1.12);
 for (let i = 0; i < hitZones.length; i++) {
 const item = hitZones[i];
 if (item.hovered) continue;
