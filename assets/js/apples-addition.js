@@ -2,51 +2,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const containerId = 'apples-addition';
   const container = document.getElementById(containerId);
 
-  if (!container || typeof JXG === 'undefined') return;
+  if (!container || typeof JXG === 'undefined' || !window.GardenJXG) return;
 
-  const board = JXG.JSXGraph.initBoard(containerId, {
-    boundingbox: [0, 8.2, 14.6, 0],
-    axis: false,
-    showCopyright: false,
-    showNavigation: false,
-    showInfobox: false,
-    pan: { enabled: false },
-    zoom: { enabled: false },
-    selection: { enabled: false },
-    drag: { enabled: false }
-  });
+  const PALETTE = GardenJXG.getPalette(container);
+  const board = GardenJXG.createBoard(containerId, [0, 8.2, 14.6, 0], 520, 292);
 
   let countA = 2;
   let countB = 1;
   const MAX_APPLES = 6;
   let hintStage = 'A'; // 'A' -> 'B' -> 'done'
-
-  const PALETTE = {
-    active: {
-      primary: '#e8e6e3',
-      subtext: '#9e9689',
-      basketAB: '#e5a93c',
-      basketABFill: 0.18,
-      basketC: '#3391ff',
-      basketCFill: 0.18,
-      appleFill: '#e05252',
-      appleStroke: '#9e2a2b',
-      leafFill: '#52b788',
-      leafStroke: '#2d6a4f'
-    },
-    dimmed: {
-      primary: '#57534e',
-      subtext: '#44403c',
-      basketAB: '#4d3d22',
-      basketABFill: 0.05,
-      basketC: '#233852',
-      basketCFill: 0.05,
-      appleFill: '#5c2b2b',
-      appleStroke: '#3b1a1a',
-      leafFill: '#294d3c',
-      leafStroke: '#1b3328'
-    }
-  };
 
   const baskets = {
     A: { x: 2.2, y: 2.3, width: 3.1, height: 2.4, interactive: true },
@@ -74,16 +38,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const p3 = board.create('point', [cfg.x + botHalfW, botY], { visible: false, fixed: true });
     const p4 = board.create('point', [cfg.x - botHalfW, botY], { visible: false, fixed: true });
 
-    // Hide JSXGraph's 4 separate line borders so we can style one continuous rounded polygon outline
     const poly = board.create('polygon', [p1, p2, p3, p4], {
-      fillColor: PALETTE.active.basketAB,
+      fillColor: PALETTE.active.amber,
       fillOpacity: 0.18,
       highlight: false,
       hasInnerPoints: true,
       fixed: true,
-      borders: {
-        visible: false
-      }
+      borders: { visible: false }
     });
 
     const titleText = board.create('text', [cfg.x, botY - 0.65, `Basket ${label}`], {
@@ -102,29 +63,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }], {
       anchorX: 'middle',
       fontSize: 13,
-      color: COLORS_SUBTEXT = PALETTE.active.subtext,
+      color: PALETTE.active.subtext,
       highlight: false,
       fixed: true
     });
 
     if (cfg.interactive && onClickHandler && poly.rendNode) {
-      poly.rendNode.style.cursor = 'pointer';
-
-      let startX = 0;
-      let startY = 0;
-
-      poly.rendNode.addEventListener('pointerdown', (e) => {
-        startX = e.clientX;
-        startY = e.clientY;
-      });
-
-      poly.rendNode.addEventListener('pointerup', (e) => {
-        const dx = Math.abs(e.clientX - startX);
-        const dy = Math.abs(e.clientY - startY);
-        if (dx < 10 && dy < 10) {
-          onClickHandler();
-        }
-      });
+      GardenJXG.onTap(poly.rendNode, onClickHandler);
     }
 
     basketObjs[label] = { poly, titleText, countText };
@@ -184,8 +129,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const dimmed = isBasketDimmed(label);
     const theme = dimmed ? PALETTE.dimmed : PALETTE.active;
     const isC = label === 'C';
-    const strokeCol = isC ? theme.basketC : theme.basketAB;
-    const fillOp = isC ? theme.basketCFill : theme.basketABFill;
+    const strokeCol = isC ? theme.blue : theme.amber;
+    const fillOp = dimmed ? 0.05 : 0.18;
 
     const { poly, titleText, countText } = basketObjs[label];
 
@@ -194,7 +139,6 @@ document.addEventListener('DOMContentLoaded', () => {
       fillOpacity: fillOp
     });
 
-    // Apply continuous, rounded stroke directly to the SVG polygon node
     if (poly.rendNode) {
       poly.rendNode.style.stroke = strokeCol;
       poly.rendNode.style.strokeWidth = '2.5px';
@@ -225,17 +169,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function incrementA() {
     countA = (countA + 1) % (MAX_APPLES + 1);
-    if (hintStage === 'A') {
-      hintStage = 'B';
-    }
+    if (hintStage === 'A') hintStage = 'B';
     updateScene();
   }
 
   function incrementB() {
     countB = (countB + 1) % (MAX_APPLES + 1);
-    if (hintStage === 'B') {
-      hintStage = 'done';
-    }
+    if (hintStage === 'B') hintStage = 'done';
     updateScene();
   }
 
@@ -282,6 +222,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateScene() {
     const total = countA + countB;
 
+    board.update();
+
     applyBasketStyle('A', applesA, countA);
     applyBasketStyle('B', applesB, countB);
     applyBasketStyle('C', applesC, total);
@@ -292,10 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
     eqOp.setAttribute({
       color: hintStage !== 'done' ? PALETTE.dimmed.subtext : PALETTE.active.subtext
     });
-
-    board.update();
   }
 
-  board.resizeContainer(520, 292);
   updateScene();
 });

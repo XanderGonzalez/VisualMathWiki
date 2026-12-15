@@ -290,16 +290,16 @@ code {
 
 .jxg-scroll-wrapper {
   box-sizing: border-box;
-  display: block;          // Works reliably with horizontal touch scroll on both iOS and Android
+  display: block;
   width: 100%;
-  max-width: 522px;        // 520px inner canvas + 2px left/right border
+  max-width: 522px;
   margin: 1.5em auto;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  border: 1px solid $color-border;
+  border: 1px solid $color-border !important;
   border-radius: $border-radius;
-  background-color: $color-box-background;
+  background-color: $color-box-background !important;
 }
 
 .jxg-embed {
@@ -310,24 +310,24 @@ code {
   margin: 0;
   padding: 0;
   border: none !important;
-  background-color: $color-box-background;
+  background-color: $color-box-background !important;
   touch-action: pan-x pan-y !important;
+}
 
-  svg {
-    display: block;
-    width: 520px !important;
-    height: 292px !important;
-    touch-action: pan-x pan-y !important;
-  }
+.jxg-embed svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: pan-x pan-y !important;
+  background-color: $color-box-background !important;
+}
 
-  svg,
-  svg *,
-  *:focus {
-    outline: none !important;
-    background: transparent !important;
-    user-select: none !important;
-    -webkit-user-select: none !important;
-  }
+.jxg-embed svg *,
+.jxg-embed *:focus {
+  outline: none !important;
+  background: transparent !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
 }
 
 @keyframes jxg-basket-pulse {
@@ -348,4 +348,13 @@ code {
 .jxg-embed .jxg-clickable-basket {
   animation: jxg-basket-pulse 1.8s ease-in-out infinite;
   cursor: pointer;
+}
+
+.jxg-scroll-wrapper.jxg-tall {
+  max-width: 522px;
+
+  .jxg-embed {
+    width: 520px;
+    height: 350px;
+  }
 }

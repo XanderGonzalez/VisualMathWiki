@@ -13,3 +13,8 @@ jsxgraph: true
 Adding `1` to a natural number is the same as counting. Addition is commutative, associative, and has the identity `0`. The additive inverse of `B` is `-B`, and addition by `-B` gives subtraction.
 
 Addition with integers (including negatives) is visualized with scales:
+
+<div class="jxg-scroll-wrapper jxg-tall">
+  <div id="scales-addition" class="jxg-embed"></div>
+</div>
+<script src="{{ '/assets/js/scales-addition.js' | relative_url }}" defer></script>
