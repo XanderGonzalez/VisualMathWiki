@@ -111,11 +111,27 @@ document.addEventListener('DOMContentLoaded', () => {
       fixed: true
     });
 
-    if (cfg.interactive && onClickHandler) {
-      poly.on('down', onClickHandler);
-      if (poly.rendNode) poly.rendNode.style.cursor = 'pointer';
+      if (cfg.interactive && onClickHandler && poly.rendNode) {
+      poly.rendNode.style.cursor = 'pointer';
       poly.borders.forEach(border => {
         if (border.rendNode) border.rendNode.style.cursor = 'pointer';
+      });
+
+      let startX = 0;
+      let startY = 0;
+
+      poly.rendNode.addEventListener('pointerdown', (e) => {
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+
+      poly.rendNode.addEventListener('pointerup', (e) => {
+        const dx = Math.abs(e.clientX - startX);
+        const dy = Math.abs(e.clientY - startY);
+        // Only trigger if the finger/mouse moved less than 10px (a true tap, not a scroll swipe)
+        if (dx < 10 && dy < 10) {
+          onClickHandler();
+        }
       });
     }
 
