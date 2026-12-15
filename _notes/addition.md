@@ -3,14 +3,14 @@ title: Addition
 jsxgraph: true
 ---
 
-**Addition** is a binary operation, usually denoted with the `+` sign. With natural numbers `A` and `B`, `A + B = C` is visualized with baskets of apples:
+**Addition** is a [[binary operation]], usually denoted with the `+` sign. With [[natural numbers]] `A` and `B`, `A + B = C` is visualized with baskets of apples:
 
 <div class="jxg-scroll-wrapper">
   <div id="apples-addition" class="jxg-embed"></div>
 </div>
 <script src="{{ '/assets/js/apples-addition.js' | relative_url }}" defer></script>
 
-Adding `1` to a natural number is the same as counting. Addition is commutative, associative, and has the identity `0`. The additive inverse of `B` is `-B`, and addition by `-B` gives subtraction.
+Adding `1` to a natural number is the same as counting. Addition is commutative, associative, and has the identity `0`. The additive inverse of `A` is `-A`, and addition by `-A` gives subtraction.
 
 Addition with integers (including negatives) is visualized with scales:
 
