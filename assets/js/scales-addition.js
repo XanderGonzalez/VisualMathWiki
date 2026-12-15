@@ -19,11 +19,11 @@
     let valB = -2;
     const clamp = (v) => Math.max(-4, Math.min(4, v));
 
-    // Guided onboarding pulse index: 0 (a +1) -> 1 (a -1) -> 2 (b +1) -> 3 (b -1) -> 4 (done)
+    // Guided pulse index: 0 (a +1) -> 1 (a -1) -> 2 (b +1) -> 3 (b -1) -> 4 (done)
     let pulseStep = 0;
     const hitZones = [];
 
-    // Large Top Equation Readout (28px, no instruction line below)
+    // Large Top Equation Readout
     board.create('text', [7.3, 8.85, () => {
       const c = valA + valB;
       const bStr = valB < 0 ? `(${valB})` : `${valB}`;
@@ -52,6 +52,7 @@
       valA = 0;
       valB = 0;
       pulseStep = 0;
+      syncZoneStyles();
       board.update();
     });
 
@@ -174,7 +175,7 @@
       }
     }
 
-    // Helper: Clickable hit-zone with sequential onboarding pulse
+    // Helper: Clickable / tappable hit-zone with sequential pulse
     function createPanHitZone(stepIndex, panPoint, signLabel, accentColor, canClick, onClick) {
       const halfW = 0.85;
 
@@ -200,13 +201,12 @@
       ], {
         fillColor: accentColor,
         fillOpacity: 0.06,
-        highlightFillColor: accentColor,
-        highlightFillOpacity: 0.22,
+        highlight: false,
         borders: {
           strokeColor: muted,
-          highlightStrokeColor: accentColor,
           strokeWidth: 1,
-          dash: 1
+          dash: 1,
+          highlight: false
         },
         vertices: { visible: false, fixed: true },
         hasInnerPoints: true,
@@ -214,21 +214,19 @@
         fixed: false
       });
 
-      const entry = { zone, stepIndex, accentColor, hovered: false };
-      hitZones.push(entry);
+      hitZones.push({ zone, stepIndex, accentColor });
 
       zone.on('over', () => {
-        entry.hovered = true;
         container.style.cursor = canClick() ? 'pointer' : 'not-allowed';
       });
       zone.on('out', () => {
-        entry.hovered = false;
         container.style.cursor = 'default';
       });
       zone.on('down', () => {
         onClick();
         if (pulseStep === stepIndex) {
           pulseStep += 1;
+          syncZoneStyles();
         }
         container.style.cursor = canClick() ? 'pointer' : 'not-allowed';
       });
@@ -282,31 +280,33 @@
     createWeightStack(scaleC.rightPan, 4, -0.24, colorA, () => Math.max(0, -valA));
     createWeightStack(scaleC.rightPan, 4, 0.24, colorB, () => Math.max(0, -valB));
 
-    // Animation loop for the active onboarding square
-    let startTime = null;
-    function animatePulse(timestamp) {
-      if (!document.body.contains(container)) return;
-      if (!startTime) startTime = timestamp;
-      const t = (timestamp - startTime) / 1000;
-      // Smooth sine wave in [0, 1] (~1.25 Hz)
-const wave = 0.5 + 0.5 * Math.cos(t * Math.PI * 1.12);
+    function syncZoneStyles() {
+      for (let i = 0; i < hitZones.length; i++) {
+        const item = hitZones[i];
+        const isActive = item.stepIndex === pulseStep;
+        item.zone.setAttribute({
+          strokeColor: isActive ? item.accentColor : muted,
+          strokeWidth: isActive ? 2 : 1,
+          dash: isActive ? 0 : 1
+        });
+      }
+    }
+    syncZoneStyles();
+
+    // Update inline CSS style.fillOpacity directly so mobile SVG renderers animate reliably
+let startTime = null;
+function animatePulse(timestamp) {
+if (!document.body.contains(container)) return;
+if (!startTime) startTime = timestamp;
+const wave = 0.5 + 0.5 * Math.cos(((timestamp - startTime) / 1000) * Math.PI * 1.12);
 for (let i = 0; i < hitZones.length; i++) {
 const item = hitZones[i];
-if (item.hovered) continue;
+const node = item.zone.rendNode;
+if (!node) continue;
 if (item.stepIndex === pulseStep) {
-item.zone.setAttribute({
-fillOpacity: 0.08 + 0.26 * wave,
-strokeColor: item.accentColor,
-strokeWidth: 1.2 + 1.4 * wave,
-dash: 0
-});
+node.style.fillOpacity = (0.06 + 0.30 * wave).toFixed(3);
 } else {
-item.zone.setAttribute({
-fillOpacity: 0.06,
-strokeColor: muted,
-strokeWidth: 1,
-dash: 1
-});
+node.style.fillOpacity = '0.06';
 }
 }
 requestAnimationFrame(animatePulse);
