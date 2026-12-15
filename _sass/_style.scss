@@ -14,6 +14,8 @@ html,
 body {
   background-color: $color-bg;
   color: $color-text;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -274,6 +276,7 @@ code {
   padding: 0;
   border: none !important;
   background-color: $color-box-background;
+  touch-action: pan-x pan-y !important;
 
   svg {
     display: block;

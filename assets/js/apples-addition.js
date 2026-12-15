@@ -12,7 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
     showInfobox: false,
     pan: { enabled: false },
     zoom: { enabled: false },
-    selection: { enabled: false }
+    selection: { enabled: false },
+    drag: { enabled: false }
   });
 
   let countA = 2;
