@@ -16,7 +16,9 @@ window.GardenJXG = (() => {
 
   function tickPulse() {
     // Anchor to document.timeline so it matches CSS @keyframes start time
-    const now = document.timeline ? document.timeline.currentTime : performance.now();
+    const now = document.timeline
+      ? document.timeline.currentTime
+      : performance.now();
 
     for (const [el, cfg] of pulseTargets.entries()) {
       if (el.rendNode && el.rendNode.isConnected) {
@@ -42,60 +44,115 @@ window.GardenJXG = (() => {
   }
 
   return {
+    getPulseWave(offsetMs = 0) {
+      const now = document.timeline
+        ? document.timeline.currentTime
+        : performance.now();
+      return getEaseInOutPulse(now, offsetMs);
+    },
     getPalette() {
-      return window.JXG_THEME || {
-        active: {
-          primary: '#e8e6e3',
-          subtext: '#9e9689',
-          amber: '#e5a93c',
-          blue: '#3391ff',
-          appleFill: '#e05252',
-          appleStroke: '#9e2a2b',
-          leafFill: '#52b788',
-          leafStroke: '#2d6a4f'
-        },
-        dimmed: {
-          primary: '#57534e',
-          subtext: '#44403c',
-          amber: '#4d3d22',
-          blue: '#233852',
-          appleFill: '#5c2b2b',
-          appleStroke: '#3b1a1a',
-          leafFill: '#294d3c',
-          leafStroke: '#1b3328'
+      return (
+        window.JXG_THEME || {
+          active: {
+            primary: "#e8e6e3",
+            subtext: "#9e9689",
+            amber: "#e5a93c",
+            blue: "#3391ff",
+            appleFill: "#e05252",
+            appleStroke: "#9e2a2b",
+            leafFill: "#52b788",
+            leafStroke: "#2d6a4f",
+          },
+          dimmed: {
+            primary: "#57534e",
+            subtext: "#44403c",
+            amber: "#4d3d22",
+            blue: "#233852",
+            appleFill: "#5c2b2b",
+            appleStroke: "#3b1a1a",
+            leafFill: "#294d3c",
+            leafStroke: "#1b3328",
+          },
         }
-      };
+      );
     },
 
-    createBoard(containerId, boundingbox, width = 520, height = 292) {
+    FONT_FAMILY:
+      'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+
+    // Optional semantic font presets
+    FONTS: {
+      equation: {
+        fontSize: 30,
+        cssStyle:
+          "font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums;",
+      },
+      operator: {
+        fontSize: 26,
+        cssStyle: "font-weight: 700; user-select: none;",
+      },
+      title: { fontSize: 15, cssStyle: "font-weight: 700;" },
+      badge: { fontSize: 12, cssStyle: "font-weight: 700; user-select: none;" },
+      control: {
+        fontSize: 12,
+        cssStyle: "font-weight: 600; user-select: none;",
+      },
+      caption: {
+        fontSize: 13,
+        cssStyle: "font-weight: 400; font-variant-numeric: tabular-nums;",
+      },
+    },
+
+    createBoard(containerId, boundingbox, width, height, extraOptions = {}) {
+      JXG.Options.text.fontFamily = this.FONT_FAMILY;
+      JXG.Options.text.useMathJax = false;
+      JXG.Options.text.highlight = false;
+
       const board = JXG.JSXGraph.initBoard(containerId, {
         boundingbox,
         axis: false,
-        showCopyright: false,
         showNavigation: false,
-        showInfobox: false,
+        showCopyright: false,
         pan: { enabled: false },
         zoom: { enabled: false },
-        selection: { enabled: false },
-        drag: { enabled: false }
+        ...extraOptions,
       });
-      board.resizeContainer(width, height);
+
+      if (width && height) {
+        board.resizeContainer(width, height);
+      }
       return board;
+    },
+
+    // Helper to create standardized text elements from presets
+    createText(board, coords, content, role = "title", overrides = {}) {
+      const preset = this.FONTS[role] || {};
+      return board.create("text", [coords[0], coords[1], content], {
+        anchorX: "middle",
+        fixed: true,
+        highlight: false,
+        ...preset,
+        ...overrides,
+        cssStyle: `${preset.cssStyle || ""} ${overrides.cssStyle || ""}`.trim(),
+      });
     },
 
     onTap(node, handler) {
       if (!node || !handler) return;
-      node.style.cursor = 'pointer';
+      node.style.cursor = "pointer";
       let startX = 0;
       let startY = 0;
 
-      node.addEventListener('pointerdown', (e) => {
+      node.addEventListener("pointerdown", (e) => {
         startX = e.clientX;
         startY = e.clientY;
       });
 
-      node.addEventListener('pointerup', (e) => {
-        if (Math.abs(e.clientX - startX) < 10 && Math.abs(e.clientY - startY) < 10) {
+      node.addEventListener("pointerup", (e) => {
+        if (
+          Math.abs(e.clientX - startX) < 10 &&
+          Math.abs(e.clientY - startY) < 10
+        ) {
           handler();
         }
       });
@@ -118,13 +175,13 @@ window.GardenJXG = (() => {
      * Optional helper to snap any dynamically added CSS `.jxg-basket-pulse` elements
      * to the exact same timeline phase.
      */
-    syncCSSAnimations(animationName = 'jxg-basket-pulse') {
+    syncCSSAnimations(animationName = "jxg-basket-pulse") {
       if (!document.getAnimations) return;
       document.getAnimations().forEach((anim) => {
         if (anim.animationName === animationName) {
           anim.startTime = 0;
         }
       });
-    }
+    },
   };
 })();

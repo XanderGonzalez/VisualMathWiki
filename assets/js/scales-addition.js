@@ -1,323 +1,541 @@
-(function () {
-  function initScalesAddition() {
-    const containerId = 'scales-addition';
-    const container = document.getElementById(containerId);
-    if (!container || typeof GardenJXG === 'undefined') return;
+document.addEventListener("DOMContentLoaded", () => {
+  const containerId = "scales-addition";
+  const container = document.getElementById(containerId);
 
-    const PALETTE = GardenJXG.getPalette(container);
-    const board = GardenJXG.createBoard(containerId, [0, 9.8, 14.6, 0], 520, 350);
+  if (!container || typeof JXG === "undefined" || !window.GardenJXG) return;
 
-    const colorA = PALETTE.primary || PALETTE.blue || '#3391ff';
-    const colorB = PALETTE.secondary || PALETTE.amber || '#f59e0b';
-    const colorC = PALETTE.accent || PALETTE.green || '#10b981';
-    const ink = PALETTE.text || PALETTE.fg || '#e8e6e3';
-    const muted = PALETTE.muted || PALETTE.border || '#6b7280';
-    const bg = PALETTE.bg || '#181a1b';
+  const PALETTE = GardenJXG.getPalette(container);
+  const board = GardenJXG.createBoard(containerId, [0, 9.8, 14.6, 0], 520, 350);
 
-    // State variables (integers in [-4, 4])
-    let valA = 3;
-    let valB = -2;
-    const clamp = (v) => Math.max(-4, Math.min(4, v));
+  const getColors = (dimmed) => {
+    const t = dimmed ? PALETTE.dimmed : PALETTE.active;
+    return {
+      primary: t.primary || (dimmed ? "#57534e" : "#e8e6e3"),
+      subtext: t.subtext || (dimmed ? "#44403c" : "#9e9689"),
+      border: t.border || (dimmed ? "#2c2f31" : "#3a3e41"),
+      bg: PALETTE.active.bg || "#202324",
+      a: t.blue || (dimmed ? "#1e3a5f" : "#3391ff"),
+      b: t.amber || (dimmed ? "#4d3d22" : "#e5a93c"),
+      c: t.leafFill || (dimmed ? "#244738" : "#52b788"),
+      cStroke: t.leafStroke || (dimmed ? "#1b3329" : "#2d6a4f"),
+    };
+  };
 
-    // Guided pulse index: 0 (a +1) -> 1 (a -1) -> 2 (b +1) -> 3 (b -1) -> 4 (done)
-    let pulseStep = 0;
-    const hitZones = [];
+  // State variables (integers in [-4, 4])
+  let valA = 3;
+  let valB = -2;
+  const clamp = (v) => Math.max(-4, Math.min(4, v));
 
-    // Large Top Equation Readout
-    board.create('text', [7.3, 8.85, () => {
-      const c = valA + valB;
+  // Onboarding sequence: 'A_pos' -> 'A_neg' -> 'B_pos' -> 'B_neg' -> 'done'
+  const STAGE_ORDER = ["A_pos", "A_neg", "B_pos", "B_neg", "done"];
+  let hintStage = "A_pos";
+
+  function isScaleDimmed(scaleKey) {
+    if (scaleKey === "A") return false;
+    if (scaleKey === "B") return hintStage === "A_pos" || hintStage === "A_neg";
+    if (scaleKey === "C") return hintStage !== "done";
+    return false;
+  }
+
+  // Returns true until the user's onboarding sequence has reached that pan's stage
+  function isSideDimmed(stageName) {
+    return STAGE_ORDER.indexOf(hintStage) < STAGE_ORDER.indexOf(stageName);
+  }
+
+  // Prominent Top Equation Readout with progressive dimming
+  GardenJXG.createText(
+    board,
+    [7.3, 8.85],
+    () => {
+      const bDimmed = isScaleDimmed("B");
+      const cDimmed = isScaleDimmed("C");
+      const dimCol = PALETTE.dimmed.primary || "#57534e";
+
       const bStr = valB < 0 ? `(${valB})` : `${valB}`;
-      return `${valA} + ${bStr} = ${c}`;
-    }], {
-      anchorX: 'middle',
-      fontSize: 28,
-      color: ink,
-      cssStyle: 'font-weight:bold; letter-spacing: 0.02em;',
-      highlight: false,
-      fixed: true
-    });
+      const bStyle = bDimmed ? `style="color:${dimCol}"` : "";
+      const cStyle = cDimmed ? `style="color:${dimCol}"` : "";
 
-    // Reset Button (top-right)
-    const resetBtn = board.create('text', [14.0, 9.0, '↺ Reset'], {
-      anchorX: 'right',
-      fontSize: 12,
-      color: muted,
-      highlightColor: ink,
-      cssStyle: 'cursor:pointer; font-weight:600;',
-      fixed: false
-    });
-    resetBtn.on('over', () => { container.style.cursor = 'pointer'; });
-    resetBtn.on('out', () => { container.style.cursor = 'default'; });
-    resetBtn.on('down', () => {
+      return `${valA}  <span ${bStyle}>+  ${bStr}</span>  <span ${cStyle}>=  ${valA + valB}</span>`;
+    },
+    "equation",
+    {
+      color: PALETTE.active.primary,
+    },
+  );
+
+  // Reset Button (top-right)
+  const resetBtn = GardenJXG.createText(
+    board,
+    [14.0, 9.0],
+    "↺ Reset",
+    "control",
+    {
+      anchorX: "right",
+      color: PALETTE.active.subtext,
+    },
+  );
+
+  if (resetBtn.rendNode) {
+    resetBtn.rendNode.style.cursor = "pointer";
+    GardenJXG.onTap(resetBtn.rendNode, () => {
       valA = 0;
       valB = 0;
-      pulseStep = 0;
-      syncZoneStyles();
-      board.update();
+      hintStage = "A_pos";
+      updateScene();
     });
+  }
 
-    // Helper: Balance scale assembly
-    function createBalanceScale(cx, cy, labelFn, titleColor, getLeftLoad, getRightLoad, radPerUnit) {
-      const halfArm = 1.95;
-      const panHalfW = 0.78;
-      const hangerLen = 0.62;
+  // Helper: Balance scale assembly
+  function createBalanceScale(
+    cx,
+    cy,
+    labelFn,
+    getLeftLoad,
+    getRightLoad,
+    radPerUnit,
+  ) {
+    const halfArm = 1.95;
+    const panHalfW = 0.78;
+    const hangerLen = 0.62;
+    const init = getColors(false);
 
-      board.create('text', [cx, cy + 1.48, labelFn], {
-        anchorX: 'middle',
-        fontSize: 12,
-        color: titleColor,
-        cssStyle: 'font-weight:bold',
-        highlight: false,
-        fixed: true
-      });
+    // Scale title
+    const titleText = GardenJXG.createText(
+      board,
+      [cx, cy + 1.48],
+      labelFn,
+      "title",
+      {
+        color: init.primary,
+      },
+    );
 
-      // Base & Pillar
-      board.create('polygon', [
+    const base = board.create(
+      "polygon",
+      [
         [cx - 0.7, cy - 1.32],
         [cx + 0.7, cy - 1.32],
         [cx + 0.45, cy - 1.14],
-        [cx - 0.45, cy - 1.14]
-      ], {
-        fillColor: muted,
-        fillOpacity: 0.85,
-        borders: { strokeColor: muted, strokeWidth: 1, highlight: false },
+        [cx - 0.45, cy - 1.14],
+      ],
+      {
+        fillColor: init.subtext,
+        fillOpacity: 0.75,
+        borders: { visible: false },
         vertices: { visible: false },
         highlight: false,
-        fixed: true
-      });
+        fixed: true,
+      },
+    );
 
-      board.create('segment', [[cx, cy - 1.14], [cx, cy]], {
-        strokeColor: muted,
+    const pillar = board.create(
+      "segment",
+      [
+        [cx, cy - 1.14],
+        [cx, cy],
+      ],
+      {
+        strokeColor: init.subtext,
         strokeWidth: 3,
         highlight: false,
-        fixed: true
-      });
+        fixed: true,
+      },
+    );
 
-      const getTheta = () => {
-        const net = getLeftLoad() - getRightLoad();
-        return Math.max(-0.42, Math.min(0.42, net * radPerUnit));
-      };
+    const getTheta = () => {
+      const net = getLeftLoad() - getRightLoad();
+      return Math.max(-0.42, Math.min(0.42, net * radPerUnit));
+    };
 
-      const leftTip = board.create('point', [
+    const leftTip = board.create(
+      "point",
+      [
         () => cx - halfArm * Math.cos(getTheta()),
-        () => cy - halfArm * Math.sin(getTheta())
-      ], { visible: false });
+        () => cy - halfArm * Math.sin(getTheta()),
+      ],
+      { visible: false },
+    );
 
-      const rightTip = board.create('point', [
+    const rightTip = board.create(
+      "point",
+      [
         () => cx + halfArm * Math.cos(getTheta()),
-        () => cy + halfArm * Math.sin(getTheta())
-      ], { visible: false });
+        () => cy + halfArm * Math.sin(getTheta()),
+      ],
+      { visible: false },
+    );
 
-      board.create('segment', [leftTip, rightTip], {
-        strokeColor: ink,
-        strokeWidth: 2.5,
-        highlight: false,
-        fixed: true
-      });
+    const beam = board.create("segment", [leftTip, rightTip], {
+      strokeColor: init.primary,
+      strokeWidth: 2.5,
+      highlight: false,
+      fixed: true,
+    });
 
-      board.create('point', [cx, cy], {
-        size: 2.5,
-        fillColor: ink,
-        strokeColor: bg,
-        name: '',
+    const pivot = board.create("point", [cx, cy], {
+      size: 2.5,
+      fillColor: init.primary,
+      strokeColor: init.bg,
+      withLabel: false,
+      highlight: false,
+      fixed: true,
+      showInfobox: false,
+    });
+
+    const leftPan = board.create(
+      "point",
+      [() => leftTip.X(), () => leftTip.Y() - hangerLen],
+      { visible: false },
+    );
+
+    const rightPan = board.create(
+      "point",
+      [() => rightTip.X(), () => rightTip.Y() - hangerLen],
+      { visible: false },
+    );
+
+    const leftHanger = board.create("segment", [leftTip, leftPan], {
+      strokeColor: init.subtext,
+      strokeWidth: 1.2,
+      highlight: false,
+      fixed: true,
+    });
+
+    const rightHanger = board.create("segment", [rightTip, rightPan], {
+      strokeColor: init.subtext,
+      strokeWidth: 1.2,
+      highlight: false,
+      fixed: true,
+    });
+
+    const leftTray = board.create(
+      "segment",
+      [
+        [() => leftPan.X() - panHalfW, () => leftPan.Y()],
+        [() => leftPan.X() + panHalfW, () => leftPan.Y()],
+      ],
+      {
+        strokeColor: init.primary,
+        strokeWidth: 2.2,
         highlight: false,
         fixed: true,
-        showInfobox: false
-      });
+      },
+    );
 
-      const leftPan = board.create('point', [
-        () => leftTip.X(),
-        () => leftTip.Y() - hangerLen
-      ], { visible: false });
-
-      const rightPan = board.create('point', [
-        () => rightTip.X(),
-        () => rightTip.Y() - hangerLen
-      ], { visible: false });
-
-      board.create('segment', [leftTip, leftPan], { strokeColor: muted, strokeWidth: 1, highlight: false, fixed: true });
-      board.create('segment', [rightTip, rightPan], { strokeColor: muted, strokeWidth: 1, highlight: false, fixed: true });
-
-      board.create('segment', [
-        [() => leftPan.X() - panHalfW, () => leftPan.Y()],
-        [() => leftPan.X() + panHalfW, () => leftPan.Y()]
-      ], { strokeColor: ink, strokeWidth: 2, highlight: false, fixed: true });
-
-      board.create('segment', [
+    const rightTray = board.create(
+      "segment",
+      [
         [() => rightPan.X() - panHalfW, () => rightPan.Y()],
-        [() => rightPan.X() + panHalfW, () => rightPan.Y()]
-      ], { strokeColor: ink, strokeWidth: 2, highlight: false, fixed: true });
+        [() => rightPan.X() + panHalfW, () => rightPan.Y()],
+      ],
+      {
+        strokeColor: init.primary,
+        strokeWidth: 2.2,
+        highlight: false,
+        fixed: true,
+      },
+    );
 
-      return { leftPan, rightPan };
-    }
+    return {
+      leftPan,
+      rightPan,
+      parts: {
+        titleText,
+        base,
+        pillar,
+        beam,
+        pivot,
+        leftHanger,
+        rightHanger,
+        leftTray,
+        rightTray,
+      },
+    };
+  }
 
-    // Helper: Non-interactive weight blocks
-    function createWeightStack(panPoint, maxCount, xOffset, color, getCount) {
-      const halfW = 0.16;
-      const stepY = 0.24;
+  // Helper: Pool of weight blocks (tracks stageName so unused sides stay dimmed)
+  function createWeightPool(
+    panPoint,
+    maxCount,
+    xOffset,
+    ownerKey,
+    stageName,
+    getCount,
+  ) {
+    const halfW = 0.16;
+    const stepY = 0.24;
+    const blocks = [];
 
-      for (let i = 0; i < maxCount; i++) {
-        board.create('polygon', [
-          [() => panPoint.X() + xOffset - halfW, () => panPoint.Y() + i * stepY + 0.03],
-          [() => panPoint.X() + xOffset + halfW, () => panPoint.Y() + i * stepY + 0.03],
-          [() => panPoint.X() + xOffset + halfW, () => panPoint.Y() + i * stepY + 0.22],
-          [() => panPoint.X() + xOffset - halfW, () => panPoint.Y() + i * stepY + 0.22]
-        ], {
-          fillColor: color,
+    for (let i = 0; i < maxCount; i++) {
+      const poly = board.create(
+        "polygon",
+        [
+          [
+            () => panPoint.X() + xOffset - halfW,
+            () => panPoint.Y() + i * stepY + 0.03,
+          ],
+          [
+            () => panPoint.X() + xOffset + halfW,
+            () => panPoint.Y() + i * stepY + 0.03,
+          ],
+          [
+            () => panPoint.X() + xOffset + halfW,
+            () => panPoint.Y() + i * stepY + 0.22,
+          ],
+          [
+            () => panPoint.X() + xOffset - halfW,
+            () => panPoint.Y() + i * stepY + 0.22,
+          ],
+        ],
+        {
+          fillColor: PALETTE.active.blue,
           fillOpacity: 0.92,
-          borders: { strokeColor: ink, strokeWidth: 0.75, highlight: false },
+          borders: {
+            strokeColor: PALETTE.active.primary,
+            strokeWidth: 0.75,
+            highlight: false,
+          },
           vertices: { visible: false },
-          visible: () => getCount() > i,
+          visible: false,
           highlight: false,
           layer: 5,
-          fixed: true
-        });
-      }
+          fixed: true,
+        },
+      );
+
+      if (poly.rendNode) poly.rendNode.style.pointerEvents = "none";
+      blocks.push({ poly, ownerKey, stageName, getCount, index: i });
     }
 
-    // Helper: Clickable / tappable hit-zone with sequential pulse
-    function createPanHitZone(stepIndex, panPoint, signLabel, accentColor, canClick, onClick) {
-      const halfW = 0.85;
+    return blocks;
+  }
 
-      board.create('text', [
-        () => panPoint.X(),
-        () => panPoint.Y() + 1.18,
-        signLabel
-      ], {
-        anchorX: 'middle',
-        fontSize: 12,
-        color: accentColor,
-        cssStyle: 'font-weight:bold; pointer-events:none; user-select:none;',
-        highlight: false,
+  // Helper: Clickable / tappable hit-zone
+  function createPanHitZone(
+    stageName,
+    panPoint,
+    signLabel,
+    ownerKey,
+    canClick,
+    onClick,
+  ) {
+    const halfW = 0.85;
+
+    // +1 / -1 pan badge
+    const badge = GardenJXG.createText(
+      board,
+      [() => panPoint.X(), () => panPoint.Y() + 1.18],
+      signLabel,
+      "badge",
+      {
+        color: PALETTE.active.primary,
         layer: 8,
-        fixed: true
-      });
+      },
+    );
+    if (badge.rendNode) badge.rendNode.style.pointerEvents = "none";
 
-      const zone = board.create('polygon', [
+    const zone = board.create(
+      "polygon",
+      [
         [() => panPoint.X() - halfW, () => panPoint.Y() - 0.12],
         [() => panPoint.X() + halfW, () => panPoint.Y() - 0.12],
         [() => panPoint.X() + halfW, () => panPoint.Y() + 1.36],
-        [() => panPoint.X() - halfW, () => panPoint.Y() + 1.36]
-      ], {
-        fillColor: accentColor,
-        fillOpacity: 0.06,
+        [() => panPoint.X() - halfW, () => panPoint.Y() + 1.36],
+      ],
+      {
+        fillColor: PALETTE.active.blue,
+        fillOpacity: 0.08,
         highlight: false,
-        borders: {
-          strokeColor: muted,
-          strokeWidth: 1,
-          dash: 1,
-          highlight: false
-        },
-        vertices: { visible: false, fixed: true },
         hasInnerPoints: true,
+        borders: { visible: false },
+        vertices: { visible: false },
         layer: 9,
-        fixed: false
-      });
+        fixed: true,
+      },
+    );
 
-      hitZones.push({ zone, stepIndex, accentColor });
-
-      zone.on('over', () => {
-        container.style.cursor = canClick() ? 'pointer' : 'not-allowed';
-      });
-      zone.on('out', () => {
-        container.style.cursor = 'default';
-      });
-      zone.on('down', () => {
+    if (zone.rendNode) {
+      GardenJXG.onTap(zone.rendNode, () => {
         onClick();
-        if (pulseStep === stepIndex) {
-          pulseStep += 1;
-          syncZoneStyles();
+        if (hintStage === stageName) {
+          hintStage = STAGE_ORDER[STAGE_ORDER.indexOf(stageName) + 1];
         }
-        container.style.cursor = canClick() ? 'pointer' : 'not-allowed';
+        updateScene();
+      });
+
+      zone.rendNode.addEventListener("mouseenter", () => {
+        zone.rendNode.style.cursor = canClick() ? "pointer" : "not-allowed";
       });
     }
 
-    // Scale 1: a (Top-Left)
-    const incA = () => { valA = clamp(valA + 1); board.update(); };
-    const decA = () => { valA = clamp(valA - 1); board.update(); };
+    return { zone, badge, stageName, ownerKey, canClick };
+  }
 
-    const scaleA = createBalanceScale(
-      3.6, 6.1,
-      () => `a = ${valA}`,
-      colorA,
-      () => Math.max(0, valA),
-      () => Math.max(0, -valA),
-      0.085
-    );
-    createWeightStack(scaleA.leftPan, 4, 0, colorA, () => Math.max(0, valA));
-    createWeightStack(scaleA.rightPan, 4, 0, colorA, () => Math.max(0, -valA));
-    createPanHitZone(0, scaleA.leftPan, '+1', colorA, () => valA < 4, incA);
-    createPanHitZone(1, scaleA.rightPan, '−1', colorA, () => valA > -4, decA);
+  // Build Scales
+  const scaleA = createBalanceScale(
+    3.6,
+    6.1,
+    () => `a = ${valA}`,
+    () => Math.max(0, valA),
+    () => Math.max(0, -valA),
+    0.085,
+  );
 
-    // Scale 2: b (Top-Right)
-    const incB = () => { valB = clamp(valB + 1); board.update(); };
-    const decB = () => { valB = clamp(valB - 1); board.update(); };
+  const scaleB = createBalanceScale(
+    11.0,
+    6.1,
+    () => `b = ${valB}`,
+    () => Math.max(0, valB),
+    () => Math.max(0, -valB),
+    0.085,
+  );
 
-    const scaleB = createBalanceScale(
-      11.0, 6.1,
-      () => `b = ${valB}`,
-      colorB,
-      () => Math.max(0, valB),
-      () => Math.max(0, -valB),
-      0.085
-    );
-    createWeightStack(scaleB.leftPan, 4, 0, colorB, () => Math.max(0, valB));
-    createWeightStack(scaleB.rightPan, 4, 0, colorB, () => Math.max(0, -valB));
-    createPanHitZone(2, scaleB.leftPan, '+1', colorB, () => valB < 4, incB);
-    createPanHitZone(3, scaleB.rightPan, '−1', colorB, () => valB > -4, decB);
+  const scaleC = createBalanceScale(
+    7.3,
+    2.45,
+    () => `a + b = ${valA + valB}`,
+    () => Math.max(0, valA) + Math.max(0, valB),
+    () => Math.max(0, -valA) + Math.max(0, -valB),
+    0.044,
+  );
 
-    // Scale 3: a + b (Bottom-Center)
-    const scaleC = createBalanceScale(
-      7.3, 2.45,
-      () => `a + b = ${valA + valB}`,
-      colorC,
-      () => Math.max(0, valA) + Math.max(0, valB),
-      () => Math.max(0, -valA) + Math.max(0, -valB),
-      0.044
-    );
-    createWeightStack(scaleC.leftPan, 4, -0.24, colorA, () => Math.max(0, valA));
-    createWeightStack(scaleC.leftPan, 4, 0.24, colorB, () => Math.max(0, valB));
-    createWeightStack(scaleC.rightPan, 4, -0.24, colorA, () => Math.max(0, -valA));
-    createWeightStack(scaleC.rightPan, 4, 0.24, colorB, () => Math.max(0, -valB));
-
-    function syncZoneStyles() {
-      for (let i = 0; i < hitZones.length; i++) {
-        const item = hitZones[i];
-        const isActive = item.stepIndex === pulseStep;
-        item.zone.setAttribute({
-          strokeColor: isActive ? item.accentColor : muted,
-          strokeWidth: isActive ? 2 : 1,
-          dash: isActive ? 0 : 1
-        });
+  // Build Weight Pools
+  const allWeights = [
+    ...createWeightPool(scaleA.leftPan, 4, 0, "A", "A_pos", () =>
+      Math.max(0, valA),
+    ),
+    ...createWeightPool(scaleA.rightPan, 4, 0, "A", "A_neg", () =>
+      Math.max(0, -valA),
+    ),
+    ...createWeightPool(scaleB.leftPan, 4, 0, "B", "B_pos", () =>
+      Math.max(0, valB),
+    ),
+    ...createWeightPool(scaleB.rightPan, 4, 0, "B", "B_neg", () =>
+      Math.max(0, -valB),
+    ),
+    ...createWeightPool(scaleC.leftPan, 4, -0.24, "A", "done", () =>
+      Math.max(0, valA),
+    ),
+    ...createWeightPool(scaleC.leftPan, 4, 0.24, "B", "done", () =>
+      Math.max(0, valB),
+    ),
+    ...createWeightPool(scaleC.rightPan, 4, -0.24, "A", "done", () =>
+      Math.max(0, -valA),
+    ),
+    ...createWeightPool(scaleC.rightPan, 4, 0.24, "B", "done", () =>
+      Math.max(0, -valB),
+    ),
+  ];
+  // Build Hit Zones
+  const hitZones = [
+    createPanHitZone(
+      "A_pos",
+      scaleA.leftPan,
+      "+1",
+      "A",
+      () => valA < 4,
+      () => {
+        valA = clamp(valA + 1);
+      },
+    ),
+    createPanHitZone(
+      "A_neg",
+      scaleA.rightPan,
+      "−1",
+      "A",
+      () => valA > -4,
+      () => {
+        valA = clamp(valA - 1);
+      },
+    ),
+    createPanHitZone(
+      "B_pos",
+      scaleB.leftPan,
+      "+1",
+      "B",
+      () => valB < 4,
+      () => {
+        valB = clamp(valB + 1);
+      },
+    ),
+    createPanHitZone(
+      "B_neg",
+      scaleB.rightPan,
+      "−1",
+      "B",
+      () => valB > -4,
+      () => {
+        valB = clamp(valB - 1);
+      },
+    ),
+  ];
+  function applyScaleStyle(scaleKey, scaleObj) {
+    const dimmed = isScaleDimmed(scaleKey);
+    const theme = getColors(dimmed);
+    const accent =
+      scaleKey === "A" ? theme.a : scaleKey === "B" ? theme.b : theme.c;
+    const { parts } = scaleObj;
+    // Dim the negative pan tray & hanger until that side's stage is reached
+    const negSideDimmed =
+      scaleKey === "A"
+        ? isSideDimmed("A_neg")
+        : scaleKey === "B"
+          ? isSideDimmed("B_neg")
+          : dimmed;
+    const rightSideTheme = getColors(negSideDimmed);
+    parts.titleText.setAttribute({ color: accent });
+    parts.base.setAttribute({
+      fillColor: theme.subtext,
+      fillOpacity: dimmed ? 0.45 : 0.75,
+    });
+    parts.pillar.setAttribute({ strokeColor: theme.subtext });
+    parts.beam.setAttribute({ strokeColor: theme.primary });
+    parts.pivot.setAttribute({
+      fillColor: theme.primary,
+      strokeColor: theme.bg,
+    });
+    parts.leftHanger.setAttribute({ strokeColor: theme.subtext });
+    parts.leftTray.setAttribute({ strokeColor: theme.primary });
+    parts.rightHanger.setAttribute({ strokeColor: rightSideTheme.subtext });
+    parts.rightTray.setAttribute({ strokeColor: rightSideTheme.primary });
+  }
+  function updateScene() {
+    board.update();
+    applyScaleStyle("A", scaleA);
+    applyScaleStyle("B", scaleB);
+    applyScaleStyle("C", scaleC);
+    // Style hit zones & toggle CSS pulse class
+    hitZones.forEach(({ zone, badge, stageName, ownerKey, canClick }) => {
+      const dimmed = isSideDimmed(stageName);
+      const theme = getColors(dimmed);
+      const accent = ownerKey === "A" ? theme.a : theme.b;
+      badge.setAttribute({ color: accent });
+      zone.setAttribute({
+        fillColor: accent,
+        fillOpacity: dimmed ? 0.05 : 0.14,
+      });
+      if (zone.rendNode) {
+        zone.rendNode.style.stroke = accent;
+        zone.rendNode.style.strokeWidth = "1.75px";
+        zone.rendNode.style.strokeLinejoin = "round";
+        zone.rendNode.style.cursor = canClick() ? "pointer" : "not-allowed";
+        zone.rendNode.classList.toggle(
+          "jxg-clickable-basket",
+          hintStage === stageName,
+        );
       }
-    }
-    syncZoneStyles();
-
-    // Update inline CSS style.fillOpacity directly so mobile SVG renderers animate reliably
-let startTime = null;
-function animatePulse(timestamp) {
-if (!document.body.contains(container)) return;
-if (!startTime) startTime = timestamp;
-const now = document.timeline ? document.timeline.currentTime : performance.now();
-const cyclePos = (now % 1800) / 1800;
-const wave = 0.5 + 0.5 * Math.cos(cyclePos * Math.PI * 2);
-for (let i = 0; i < hitZones.length; i++) {
-const item = hitZones[i];
-const node = item.zone.rendNode;
-if (!node) continue;
-if (item.stepIndex === pulseStep) {
-node.style.fillOpacity = (0.06 + 0.30 * wave).toFixed(3);
-} else {
-node.style.fillOpacity = '0.06';
-}
-}
-requestAnimationFrame(animatePulse);
-}
-requestAnimationFrame(animatePulse);
-}
-if (document.readyState === 'loading') {
-document.addEventListener('DOMContentLoaded', initScalesAddition);
-} else {
-initScalesAddition();
-}
-})();
+    });
+    // Style weights
+    allWeights.forEach(({ poly, ownerKey, stageName, getCount, index }) => {
+      const dimmed = isSideDimmed(stageName);
+      const theme = getColors(dimmed);
+      const fill = ownerKey === "A" ? theme.a : theme.b;
+      poly.setAttribute({
+        visible: index < getCount(),
+        fillColor: fill,
+        borders: { strokeColor: theme.primary, strokeWidth: 0.75 },
+      });
+    });
+  }
+  updateScene();
+});
