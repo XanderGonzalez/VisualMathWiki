@@ -298,7 +298,9 @@ let startTime = null;
 function animatePulse(timestamp) {
 if (!document.body.contains(container)) return;
 if (!startTime) startTime = timestamp;
-const wave = 0.5 + 0.5 * Math.cos(((timestamp - startTime) / 1000) * Math.PI * 1.12);
+const now = document.timeline ? document.timeline.currentTime : performance.now();
+const cyclePos = (now % 1800) / 1800;
+const wave = 0.5 + 0.5 * Math.cos(cyclePos * Math.PI * 2);
 for (let i = 0; i < hitZones.length; i++) {
 const item = hitZones[i];
 const node = item.zone.rendNode;
