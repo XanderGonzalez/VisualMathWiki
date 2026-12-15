@@ -246,6 +246,41 @@ code {
   }
 }
 
+#search {
+  flex: 1;
+  min-width: 300px;
+  position: relative;
+
+  --pagefind-ui-primary: #3391ff;
+  --pagefind-ui-text: #e8e6e3;
+  --pagefind-ui-background: #202324;
+  --pagefind-ui-border: #3a3e41;
+  --pagefind-ui-tag: #181a1b;
+
+  .pagefind-ui__search-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.75rem;
+    line-height: 1;
+    background-color: #26292b;
+    color: #e8e6e3;
+  }
+
+  .pagefind-ui__drawer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    width: auto;
+    background: #202324;
+    border: 1px solid #3a3e41;
+    padding: 0 1rem 1rem;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    z-index: 100;
+  }
+}
+
 // Ensure grid tracks and inner article wrappers never expand past the mobile viewport
 #notes-entry-container,
 #notes-entry-container > * {
@@ -255,7 +290,7 @@ code {
 
 .jxg-scroll-wrapper {
   box-sizing: border-box;
-  display: flex;           // Prevents flex/block children from collapsing or overflowing
+  display: block;          // Works reliably with horizontal touch scroll on both iOS and Android
   width: 100%;
   max-width: 522px;        // 520px inner canvas + 2px left/right border
   margin: 1.5em auto;
@@ -269,7 +304,7 @@ code {
 
 .jxg-embed {
   box-sizing: border-box;
-  flex: 0 0 520px;         // Locks exact 520px width inside the flex scroll container
+  display: block;
   width: 520px;
   height: 292px;
   margin: 0;
@@ -282,6 +317,7 @@ code {
     display: block;
     width: 520px !important;
     height: 292px !important;
+    touch-action: pan-x pan-y !important;
   }
 
   svg,
@@ -294,44 +330,22 @@ code {
   }
 }
 
-@keyframes jxg-basket-border-pulse {
+@keyframes jxg-basket-pulse {
   0%, 100% {
+    fill-opacity: 0.28;
     stroke-opacity: 1;
     stroke-width: 3px;
     filter: drop-shadow(0 0 6px rgba(229, 169, 60, 0.85));
   }
   50% {
+    fill-opacity: 0.08;
     stroke-opacity: 0.25;
-    stroke-width: 1.5px;
+    stroke-width: 1.8px;
     filter: drop-shadow(0 0 0px rgba(229, 169, 60, 0));
   }
 }
 
-@keyframes jxg-basket-fill-pulse {
-  0%, 100% {
-    fill-opacity: 0.28;
-  }
-  50% {
-    fill-opacity: 0.08;
-  }
-}
-
-.jxg-embed .jxg-clickable-border {
-  animation: jxg-basket-border-pulse 1.8s ease-in-out infinite;
-  cursor: pointer;
-}
-
 .jxg-embed .jxg-clickable-basket {
-  animation: jxg-basket-fill-pulse 1.8s ease-in-out infinite;
+  animation: jxg-basket-pulse 1.8s ease-in-out infinite;
   cursor: pointer;
-}
-
-.jxg-embed .jxg-dimmed {
-  filter: brightness(0.35) saturate(0.4);
-  transition: filter 0.35s ease;
-}
-
-.jxg-embed .jxg-active-stage {
-  filter: brightness(1) saturate(1);
-  transition: filter 0.35s ease;
 }

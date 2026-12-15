@@ -21,7 +21,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const MAX_APPLES = 6;
   let hintStage = 'A'; // 'A' -> 'B' -> 'done'
 
-  // Active (bright) vs. Dimmed (dark muted) color palettes
   const PALETTE = {
     active: {
       primary: '#e8e6e3',
@@ -55,7 +54,6 @@ document.addEventListener('DOMContentLoaded', () => {
     C: { x: 11.75, y: 2.3, width: 4.4, height: 3.0, interactive: false }
   };
 
-  // Store JSXGraph object references so we can update their colors directly
   const basketObjs = {};
 
   function isBasketDimmed(label) {
@@ -76,6 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const p3 = board.create('point', [cfg.x + botHalfW, botY], { visible: false, fixed: true });
     const p4 = board.create('point', [cfg.x - botHalfW, botY], { visible: false, fixed: true });
 
+    // Hide JSXGraph's 4 separate line borders so we can style one continuous rounded polygon outline
     const poly = board.create('polygon', [p1, p2, p3, p4], {
       fillColor: PALETTE.active.basketAB,
       fillOpacity: 0.18,
@@ -83,10 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
       hasInnerPoints: true,
       fixed: true,
       borders: {
-        strokeColor: PALETTE.active.basketAB,
-        strokeWidth: 2,
-        highlight: false,
-        fixed: true
+        visible: false
       }
     });
 
@@ -106,16 +102,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }], {
       anchorX: 'middle',
       fontSize: 13,
-      color: PALETTE.active.subtext,
+      color: COLORS_SUBTEXT = PALETTE.active.subtext,
       highlight: false,
       fixed: true
     });
 
-      if (cfg.interactive && onClickHandler && poly.rendNode) {
+    if (cfg.interactive && onClickHandler && poly.rendNode) {
       poly.rendNode.style.cursor = 'pointer';
-      poly.borders.forEach(border => {
-        if (border.rendNode) border.rendNode.style.cursor = 'pointer';
-      });
 
       let startX = 0;
       let startY = 0;
@@ -128,7 +121,6 @@ document.addEventListener('DOMContentLoaded', () => {
       poly.rendNode.addEventListener('pointerup', (e) => {
         const dx = Math.abs(e.clientX - startX);
         const dy = Math.abs(e.clientY - startY);
-        // Only trigger if the finger/mouse moved less than 10px (a true tap, not a scroll swipe)
         if (dx < 10 && dy < 10) {
           onClickHandler();
         }
@@ -201,9 +193,17 @@ document.addEventListener('DOMContentLoaded', () => {
       fillColor: strokeCol,
       fillOpacity: fillOp
     });
-    poly.borders.forEach(border => {
-      border.setAttribute({ strokeColor: strokeCol });
-    });
+
+    // Apply continuous, rounded stroke directly to the SVG polygon node
+    if (poly.rendNode) {
+      poly.rendNode.style.stroke = strokeCol;
+      poly.rendNode.style.strokeWidth = '2.5px';
+      poly.rendNode.style.strokeLinejoin = 'round';
+      poly.rendNode.style.strokeLinecap = 'round';
+
+      const shouldPulse = (label === 'A' && hintStage === 'A') || (label === 'B' && hintStage === 'B');
+      poly.rendNode.classList.toggle('jxg-clickable-basket', shouldPulse);
+    }
 
     titleText.setAttribute({ color: theme.primary });
     countText.setAttribute({ color: theme.subtext });
@@ -220,17 +220,6 @@ document.addEventListener('DOMContentLoaded', () => {
         fillColor: theme.leafFill,
         strokeColor: theme.leafStroke
       });
-    });
-
-    // Re-apply pulse classes after JSXGraph updates SVG attributes
-    const shouldPulse = (label === 'A' && hintStage === 'A') || (label === 'B' && hintStage === 'B');
-    if (poly.rendNode) {
-      poly.rendNode.classList.toggle('jxg-clickable-basket', shouldPulse);
-    }
-    poly.borders.forEach(border => {
-      if (border.rendNode) {
-        border.rendNode.classList.toggle('jxg-clickable-border', shouldPulse);
-      }
     });
   }
 
@@ -279,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${countA}  <span ${bStyle}>+  ${countB}</span>  <span ${cStyle}>=  ${countA + countB}</span>`;
   }], {
     anchorX: 'middle',
-    fontSize: 40,
+    fontSize: 32,
     fontWeight: 'bold',
     color: PALETTE.active.primary,
     highlight: false,
