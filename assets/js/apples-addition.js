@@ -69,15 +69,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const countText = GardenJXG.createText(
       board,
-      [
-        cfg.x,
-        botY - 1.25,
-        () => {
-          if (label === "A") return `Count: ${countA}`;
-          if (label === "B") return `Count: ${countB}`;
-          return `Total: ${countA + countB}`;
-        },
-      ],
+      [cfg.x, botY - 1.25],
+      () => {
+        if (label === "A") return `Count: ${countA}`;
+        if (label === "B") return `Count: ${countB}`;
+        return `Total: ${countA + countB}`;
+      },
       "caption",
       { color: PALETTE.active.subtext },
     );
@@ -200,26 +197,25 @@ document.addEventListener("DOMContentLoaded", () => {
   createBasket("C", baskets.C, null);
 
   const plusOp = GardenJXG.createText(board, [4.45, 3.6], "+", "operator", {
-  color: PALETTE.dimmed.subtext,
-});
+    color: PALETTE.dimmed.subtext,
+  });
 
   const eqOp = GardenJXG.createText(board, [8.9, 3.6], "=", "operator", {
-  color: PALETTE.dimmed.subtext,
-});
+    color: PALETTE.dimmed.subtext,
+  });
 
   GardenJXG.createText(
-  board,
-  [7.3, 6.95],
-  () => {
-    const dimColor = PALETTE.dimmed.primary;
-    const bStyle = hintStage === "A" ? `style="color:${dimColor}"` : "";
-    const cStyle = hintStage !== "done" ? `style="color:${dimColor}"` : "";
-    return `${countA}  <span ${bStyle}>+  ${countB}</span>  <span ${cStyle}>=  ${countA + countB}</span>`;
-  },
-  "equation",
-  { color: PALETTE.active.primary }
-);
-
+    board,
+    [7.3, 6.95],
+    () => {
+      const dimColor = PALETTE.dimmed.primary;
+      const bStyle = hintStage === "A" ? `style="color:${dimColor}"` : "";
+      const cStyle = hintStage !== "done" ? `style="color:${dimColor}"` : "";
+      return `${countA}  <span ${bStyle}>+  ${countB}</span>  <span ${cStyle}>=  ${countA + countB}</span>`;
+    },
+    "equation",
+    { color: PALETTE.active.primary },
+  );
 
   const applesA = createApplePool(baskets.A, MAX_APPLES);
   const applesB = createApplePool(baskets.B, MAX_APPLES);
