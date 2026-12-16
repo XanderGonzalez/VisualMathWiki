@@ -10,20 +10,20 @@ document.addEventListener("DOMContentLoaded", () => {
   let countA = 2;
   let countB = 1;
   const MAX_APPLES = 6;
-  let hintStage = "A"; // 'A' -> 'B' -> 'done'
+  let hintStage = "a"; // 'a' -> 'b' -> 'done'
 
   const baskets = {
-    A: { x: 2.2, y: 2.3, width: 3.1, height: 2.4, interactive: true },
-    B: { x: 6.7, y: 2.3, width: 3.1, height: 2.4, interactive: true },
-    C: { x: 11.75, y: 2.3, width: 4.4, height: 3.0, interactive: false },
+    a: { x: 2.2, y: 2.3, width: 3.1, height: 2.4, interactive: true },
+    b: { x: 6.7, y: 2.3, width: 3.1, height: 2.4, interactive: true },
+    c: { x: 11.75, y: 2.3, width: 4.4, height: 3.0, interactive: false },
   };
 
   const basketObjs = {};
 
   function isBasketDimmed(label) {
-    if (label === "A") return false;
-    if (label === "B") return hintStage === "A";
-    if (label === "C") return hintStage !== "done";
+    if (label === "a") return false;
+    if (label === "b") return hintStage === "a";
+    if (label === "c") return hintStage !== "done";
     return false;
   }
 
@@ -71,8 +71,8 @@ document.addEventListener("DOMContentLoaded", () => {
       board,
       [cfg.x, botY - 1.25],
       () => {
-        if (label === "A") return `Count: ${countA}`;
-        if (label === "B") return `Count: ${countB}`;
+        if (label === "a") return `Count: ${countA}`;
+        if (label === "b") return `Count: ${countB}`;
         return `Total: ${countA + countB}`;
       },
       "caption",
@@ -139,7 +139,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function applyBasketStyle(label, apples, count) {
     const dimmed = isBasketDimmed(label);
     const theme = dimmed ? PALETTE.dimmed : PALETTE.active;
-    const isC = label === "C";
+    const isC = label === "c";
     const strokeCol = isC ? theme.blue : theme.amber;
     const fillOp = dimmed ? 0.05 : 0.18;
 
@@ -157,8 +157,8 @@ document.addEventListener("DOMContentLoaded", () => {
       poly.rendNode.style.strokeLinecap = "round";
 
       const shouldPulse =
-        (label === "A" && hintStage === "A") ||
-        (label === "B" && hintStage === "B");
+        (label === "a" && hintStage === "a") ||
+        (label === "b" && hintStage === "b");
       poly.rendNode.classList.toggle("jxg-clickable-basket", shouldPulse);
     }
 
@@ -182,19 +182,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function incrementA() {
     countA = (countA + 1) % (MAX_APPLES + 1);
-    if (hintStage === "A") hintStage = "B";
+    if (hintStage === "a") hintStage = "b";
     updateScene();
   }
 
   function incrementB() {
     countB = (countB + 1) % (MAX_APPLES + 1);
-    if (hintStage === "B") hintStage = "done";
+    if (hintStage === "b") hintStage = "done";
     updateScene();
   }
 
-  createBasket("A", baskets.A, incrementA);
-  createBasket("B", baskets.B, incrementB);
-  createBasket("C", baskets.C, null);
+  createBasket("a", baskets.a, incrementA);
+  createBasket("b", baskets.b, incrementB);
+  createBasket("c", baskets.c, null);
 
   const plusOp = GardenJXG.createText(board, [4.45, 3.6], "+", "operator", {
     color: PALETTE.dimmed.subtext,
@@ -209,7 +209,7 @@ document.addEventListener("DOMContentLoaded", () => {
     [7.3, 6.95],
     () => {
       const dimColor = PALETTE.dimmed.primary;
-      const bStyle = hintStage === "A" ? `style="color:${dimColor}"` : "";
+      const bStyle = hintStage === "a" ? `style="color:${dimColor}"` : "";
       const cStyle = hintStage !== "done" ? `style="color:${dimColor}"` : "";
       return `${countA}  <span ${bStyle}>+  ${countB}</span>  <span ${cStyle}>=  ${countA + countB}</span>`;
     },
@@ -217,22 +217,22 @@ document.addEventListener("DOMContentLoaded", () => {
     { color: PALETTE.active.primary },
   );
 
-  const applesA = createApplePool(baskets.A, MAX_APPLES);
-  const applesB = createApplePool(baskets.B, MAX_APPLES);
-  const applesC = createApplePool(baskets.C, MAX_APPLES * 2);
+  const applesA = createApplePool(baskets.a, MAX_APPLES);
+  const applesB = createApplePool(baskets.b, MAX_APPLES);
+  const applesC = createApplePool(baskets.c, MAX_APPLES * 2);
 
   function updateScene() {
     const total = countA + countB;
 
     board.update();
 
-    applyBasketStyle("A", applesA, countA);
-    applyBasketStyle("B", applesB, countB);
-    applyBasketStyle("C", applesC, total);
+    applyBasketStyle("a", applesA, countA);
+    applyBasketStyle("b", applesB, countB);
+    applyBasketStyle("c", applesC, total);
 
     plusOp.setAttribute({
       color:
-        hintStage === "A" ? PALETTE.dimmed.subtext : PALETTE.active.subtext,
+        hintStage === "a" ? PALETTE.dimmed.subtext : PALETTE.active.subtext,
     });
     eqOp.setAttribute({
       color:

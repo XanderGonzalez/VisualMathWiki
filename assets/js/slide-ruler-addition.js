@@ -117,7 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ],
     {
       fillColor: PALETTE.active.blue,
-      fillOpacity: 0.85,
+      fillOpacity: 1,
       borders: { visible: false },
       vertices: { visible: false },
       highlight: false,
@@ -536,14 +536,17 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateScene() {
     board.suspendUpdate();
     const isRat = mode === "rational";
+    const activeTabText = "#111315";
+    const inactiveTabText = PALETTE.active.primary;
+
     modePill.setAttribute({
       fillColor: isRat ? PALETTE.active.blue : PALETTE.active.leafFill,
     });
     rationalLabel.setAttribute({
-      color: isRat ? PALETTE.active.bg : PALETTE.active.subtext,
+      color: isRat ? activeTabText : inactiveTabText,
     });
     realLabel.setAttribute({
-      color: !isRat ? PALETTE.active.bg : PALETTE.active.subtext,
+      color: !isRat ? activeTabText : inactiveTabText,
     });
     styleRuler(rulerA, "A");
     styleRuler(rulerB, "B");
