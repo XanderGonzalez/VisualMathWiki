@@ -479,6 +479,7 @@ document.addEventListener("DOMContentLoaded", () => {
       mode = mode === "rational" ? "real" : "rational";
       valA = snapValue(valA);
       valB = snapValue(valB);
+      board.update(); // Sync trackB to snapped valA before positioning handleB
       handleA.setPosition(JXG.COORDS_BY_USER, [toBoardX(valA), Y_A + 0.28]);
       handleB.setPosition(JXG.COORDS_BY_USER, [
         toBoardX(valA + valB),
@@ -493,6 +494,7 @@ document.addEventListener("DOMContentLoaded", () => {
       valA = 0;
       valB = 0;
       hintStage = "A";
+      board.update(); // Recalculate trackB's endpoints for valA = 0 first
       handleA.setPosition(JXG.COORDS_BY_USER, [toBoardX(0), Y_A + 0.28]);
       handleB.setPosition(JXG.COORDS_BY_USER, [toBoardX(0), Y_B + 0.28]);
       updateScene();
