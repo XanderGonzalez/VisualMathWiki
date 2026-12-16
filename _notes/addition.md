@@ -10,16 +10,16 @@ jsxgraph: true
 </div>
 <script src="{{ '/assets/js/apples-addition.js' | relative_url }}" defer></script>
 
-Adding `1` to a natural number is the same as counting. Addition is commutative, associative, and has the identity `0`. The additive inverse of `a` is `-a`, and addition by `-a` gives subtraction.
+Adding `1` to a natural number is the same as counting. Addition is [[commutative property|commutative]], [[associative property|associative]], and has the [[identity element|identity]] `0`. The [[additive inverse]] of `a` is `-a`, and addition by `-a` gives [[subtraction]].
 
-Addition with integers (including negatives) is visualized with scales:
+Addition with [[integers]] (including [[negative numbers|negatives]]) is visualized with scales:
 
 <div class="jxg-scroll-wrapper jxg-tall">
   <div id="scales-addition" class="jxg-embed"></div>
 </div>
 <script src="{{ '/assets/js/scales-addition.js' | relative_url }}" defer></script>
 
-Addition with rational and real numbers is visualized with a slide rule:
+Addition with [[rational numbers|rational]] and [[real numbers]] is visualized with a slide rule:
 
 <div class="jxg-scroll-wrapper jxg-wide jxg-ruler-scroll">
   <div id="slide-ruler-addition" class="jxg-embed"></div>
