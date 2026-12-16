@@ -18,3 +18,10 @@ Addition with integers (including negatives) is visualized with scales:
   <div id="scales-addition" class="jxg-embed"></div>
 </div>
 <script src="{{ '/assets/js/scales-addition.js' | relative_url }}" defer></script>
+
+Addition with rational and real numbers is visualized with a slide rule:
+
+<div class="jxg-scroll-wrapper jxg-tall">
+  <div id="slide-ruler-addition" class="jxg-embed"></div>
+</div>
+<script src="{{ '/assets/js/slide-ruler-addition.js' | relative_url }}" defer></script>
