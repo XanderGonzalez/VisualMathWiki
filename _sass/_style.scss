@@ -385,31 +385,40 @@ code {
 .jxg-scroll-wrapper.jxg-ruler-scroll {
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-gutter: stable;
-  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; // Firefox
+  -ms-overflow-style: none;
 
-  // Firefox
-  scrollbar-width: thin;
-  scrollbar-color: #6b7280 #202324;
-
-  // iOS Safari & Android Chrome: persistent horizontal scrollbar
   &::-webkit-scrollbar {
-    -webkit-appearance: none;
+    display: none; // Hide native overlay scrollbar
+  }
+}
+
+.jxg-custom-scrollbar {
+  display: block; // Must be block, not none
+  position: relative;
+  width: 100%;
+  max-width: 522px;
+  height: 14px;
+  margin-top: 6px;
+  background: #202324;
+  border: 1px solid #3a3e41;
+  border-radius: 7px;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+
+  &.is-disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .jxg-custom-thumb {
+    position: absolute;
+    top: 2px;
+    left: 0;
     height: 8px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: #202324;
-    border-radius: 4px;
-  }
-
-  &::-webkit-scrollbar-thumb {
+    min-width: 36px;
     background: #6b7280;
-    border-radius: 4px;
-    border: 1px solid #202324;
-  }
-
-  &::-webkit-scrollbar-thumb:active {
-    background: #9e9689;
+    border-radius: 5px;
   }
 }

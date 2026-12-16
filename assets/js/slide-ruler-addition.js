@@ -6,8 +6,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const PALETTE = GardenJXG.getPalette(container);
   const board = GardenJXG.createBoard(containerId, [0, 9.8, 14.6, 0], 520, 350);
+
   board.options.precision.touch = 28;
   board.options.precision.touchMaxDist = 36;
+  
+  function syncCustomScrollbar() {
+    const scrollW = scrollWrapper.scrollWidth;
+    const clientW = scrollWrapper.clientWidth;
+    const trackW = Math.max(36, bar.clientWidth - 4);
+
+    if (scrollW <= clientW + 1) {
+      bar.classList.add("is-disabled");
+      thumb.style.width = `${trackW}px`;
+      thumb.style.transform = "translateX(2px)";
+      return;
+    }
+
+    bar.classList.remove("is-disabled");
+    const thumbW = Math.max(36, (clientW / scrollW) * trackW);
+    const maxScroll = scrollW - clientW;
+    const maxThumbX = trackW - thumbW;
+    const thumbX =
+      maxScroll > 0 ? (scrollWrapper.scrollLeft / maxScroll) * maxThumbX : 0;
+
+    thumb.style.width = `${thumbW}px`;
+    thumb.style.transform = `translateX(${thumbX + 2}px)`;
+  }
+
   if (container) {
     container.style.touchAction = "none";
   }
