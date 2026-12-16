@@ -6,6 +6,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const PALETTE = GardenJXG.getPalette(container);
   const board = GardenJXG.createBoard(containerId, [0, 9.8, 14.6, 0], 520, 350);
+  board.options.precision.touch = 28;
+  board.options.precision.touchMaxDist = 36;
+  if (container) {
+    container.style.touchAction = "none";
+  }
 
   const getColors = (dimmed) => {
     const t = dimmed ? PALETTE.dimmed : PALETTE.active;

@@ -364,3 +364,10 @@ code {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
+
+#slide-ruler-addition,
+.jxg-embed.jxg-draggable {
+  touch-action: pan-y !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
