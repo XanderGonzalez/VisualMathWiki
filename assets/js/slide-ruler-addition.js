@@ -12,162 +12,17 @@ document.addEventListener("DOMContentLoaded", () => {
     350,
   );
 
+  // Mobile touch precision & gesture lock
   board.options.precision.touch = 28;
   board.options.precision.touchMaxDist = 36;
   container.style.touchAction = "none";
 
-  // Inject grabbing cursor override once so it works immediately without external SCSS
-  if (!document.getElementById("jxg-grabbing-style")) {
-    const styleTag = document.createElement("style");
-    styleTag.id = "jxg-grabbing-style";
-    styleTag.textContent =
-      "html.jxg-is-grabbing, html.jxg-is-grabbing * { cursor: grabbing !important; cursor: -webkit-grabbing !important; }";
-    document.head.appendChild(styleTag);
-  }
+  // Attach shared custom horizontal scrollbar
+  GardenJXG.attachScrollbar(container, PALETTE);
 
-  function setGrabbing(active) {
-    document.documentElement.classList.toggle("jxg-is-grabbing", active);
-    const svgRoot = board.renderer && board.renderer.svgRoot;
-    if (active) {
-      container.style.cursor = "grabbing";
-      if (svgRoot) svgRoot.style.cursor = "grabbing";
-    } else {
-      container.style.cursor = "default";
-      if (svgRoot) svgRoot.style.cursor = "default";
-    }
-  }
-
-  // 0. Always-Visible Centered Custom Horizontal Scrollbar
-  const scrollWrapper =
-    container.closest(".jxg-scroll-wrapper") || container.parentElement;
-  if (scrollWrapper) {
-    scrollWrapper.style.scrollbarWidth = "none";
-
-    const bar = document.createElement("div");
-    bar.className = "jxg-custom-scrollbar";
-    Object.assign(bar.style, {
-      display: "block",
-      position: "relative",
-      width: "100%",
-      maxWidth: "522px",
-      height: "14px",
-      marginTop: "6px",
-      marginLeft: "auto",
-      marginRight: "auto",
-      backgroundColor: PALETTE.active.bg || "#202324",
-      border: "1px solid " + (PALETTE.active.border || "#3a3e41"),
-      borderRadius: "7px",
-      boxSizing: "border-box",
-      touchAction: "none",
-      userSelect: "none",
-      cursor: "pointer",
-    });
-
-    const thumb = document.createElement("div");
-    thumb.className = "jxg-custom-thumb";
-    Object.assign(thumb.style, {
-      position: "absolute",
-      top: "2px",
-      left: "0px",
-      height: "8px",
-      minWidth: "36px",
-      backgroundColor: PALETTE.active.subtext || "#6b7280",
-      borderRadius: "4px",
-      cursor: "grab",
-    });
-
-    bar.appendChild(thumb);
-    scrollWrapper.insertAdjacentElement("afterend", bar);
-
-    function syncCustomScrollbar() {
-      const wrapperW = scrollWrapper.offsetWidth;
-      if (wrapperW > 0) {
-        bar.style.width = wrapperW + "px";
-      }
-
-      const scrollW = scrollWrapper.scrollWidth;
-      const clientW = scrollWrapper.clientWidth;
-      const trackW = Math.max(36, bar.clientWidth - 4);
-
-      if (scrollW <= clientW + 1) {
-        bar.style.opacity = "0.4";
-        bar.style.cursor = "default";
-        thumb.style.cursor = "default";
-        thumb.style.width = trackW + "px";
-        thumb.style.transform = "translateX(2px)";
-        return;
-      }
-
-      bar.style.opacity = "1";
-      bar.style.cursor = "pointer";
-      thumb.style.cursor = "grab";
-      const thumbW = Math.max(36, (clientW / scrollW) * trackW);
-      const maxScroll = scrollW - clientW;
-      const maxThumbX = trackW - thumbW;
-      const thumbX =
-        maxScroll > 0 ? (scrollWrapper.scrollLeft / maxScroll) * maxThumbX : 0;
-
-      thumb.style.width = thumbW + "px";
-      thumb.style.transform = "translateX(" + (thumbX + 2) + "px)";
-    }
-
-    scrollWrapper.addEventListener("scroll", syncCustomScrollbar, {
-      passive: true,
-    });
-    window.addEventListener("resize", syncCustomScrollbar);
-
-    let draggingBar = false;
-    let startX = 0;
-    let startScrollLeft = 0;
-
-    bar.addEventListener("pointerdown", (e) => {
-      if (scrollWrapper.scrollWidth <= scrollWrapper.clientWidth + 1) return;
-      e.preventDefault();
-      draggingBar = true;
-      setGrabbing(true);
-      bar.setPointerCapture(e.pointerId);
-
-      if (e.target !== thumb) {
-        const rect = bar.getBoundingClientRect();
-        const clickRatio = Math.max(
-          0,
-          Math.min(1, (e.clientX - rect.left) / rect.width),
-        );
-        scrollWrapper.scrollLeft =
-          clickRatio * (scrollWrapper.scrollWidth - scrollWrapper.clientWidth);
-      }
-
-      startX = e.clientX;
-      startScrollLeft = scrollWrapper.scrollLeft;
-    });
-
-    bar.addEventListener("pointermove", (e) => {
-      if (!draggingBar) return;
-      const trackW = bar.clientWidth - 4;
-      const thumbW = thumb.offsetWidth;
-      const maxThumbX = Math.max(1, trackW - thumbW);
-      const maxScroll = scrollWrapper.scrollWidth - scrollWrapper.clientWidth;
-      const dx = e.clientX - startX;
-      scrollWrapper.scrollLeft = startScrollLeft + (dx / maxThumbX) * maxScroll;
-    });
-
-    const stopBarDrag = () => {
-      if (!draggingBar) return;
-      draggingBar = false;
-      setGrabbing(false);
-      const canScroll =
-        scrollWrapper.scrollWidth > scrollWrapper.clientWidth + 1;
-      bar.style.cursor = canScroll ? "pointer" : "default";
-      thumb.style.cursor = canScroll ? "grab" : "default";
-    };
-
-    bar.addEventListener("pointerup", stopBarDrag);
-    bar.addEventListener("pointercancel", stopBarDrag);
-
-    syncCustomScrollbar();
-    requestAnimationFrame(syncCustomScrollbar);
-    setTimeout(syncCustomScrollbar, 150);
-  }
+  const setGrabbing = (active) => {
+    GardenJXG.setGrabbing(active, container, board);
+  };
 
   const getColors = (dimmed) => {
     const t = dimmed ? PALETTE.dimmed : PALETTE.active;
@@ -388,10 +243,12 @@ document.addEventListener("DOMContentLoaded", () => {
         fixed: true,
       },
     );
+
     const majorTicks = new Array();
     const majorLabels = new Array();
     const rationalTicks = new Array();
     const realTicks = new Array();
+
     for (let u = minUnit; u <= maxUnit; u++) {
       const maj = board.create(
         "segment",
@@ -407,6 +264,7 @@ document.addEventListener("DOMContentLoaded", () => {
         },
       );
       majorTicks.push({ seg: maj, isZero: u === 0 });
+
       const showLabel = maxUnit <= 5 || u % 2 === 0;
       if (showLabel) {
         const lbl = GardenJXG.createText(
@@ -421,6 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
         majorLabels.push({ txt: lbl, isZero: u === 0 });
       }
+
       if (u < maxUnit) {
         for (let q = 1; q <= 3; q++) {
           const offset = u + q * 0.25;
@@ -442,6 +301,7 @@ document.addEventListener("DOMContentLoaded", () => {
           );
           rationalTicks.push(rTick);
         }
+
         for (let d = 1; d <= 9; d++) {
           const offset = u + d * 0.1;
           const dTick = board.create(
@@ -465,6 +325,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     }
+
     return {
       rowLabel,
       body,
@@ -474,10 +335,12 @@ document.addEventListener("DOMContentLoaded", () => {
       realTicks,
     };
   }
+
   // Build the 3 Rulers
   const rulerA = createRuler(Y_A, -4, 4, () => ORIGIN_X, "a");
   const rulerB = createRuler(Y_B, -4, 4, () => toBoardX(valA), "b");
   const rulerC = createRuler(Y_C, -8, 8, () => ORIGIN_X, "a + b");
+
   // 4. Horizontal Track Lines, Visible Handles & Wide Mobile Touch Halos
   const trackA = board.create(
     "segment",
@@ -487,6 +350,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ),
     { visible: false, fixed: true },
   );
+
   const trackB = board.create(
     "segment",
     new Array(
@@ -495,6 +359,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ),
     { visible: false, fixed: true },
   );
+
   const handleA = board.create(
     "glider",
     new Array(toBoardX(valA), Y_A + 0.28, trackA),
@@ -509,6 +374,7 @@ document.addEventListener("DOMContentLoaded", () => {
       layer: 9,
     },
   );
+
   const touchHaloA = board.create(
     "glider",
     new Array(toBoardX(valA), Y_A + 0.28, trackA),
@@ -648,24 +514,18 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!el) return;
     if (el.rendNode) el.rendNode.style.cursor = "grab";
     el.on("over", () => {
-      if (!document.body.classList.contains("jxg-is-grabbing")) {
+      if (!document.documentElement.classList.contains("jxg-is-grabbing")) {
         container.style.cursor = "grab";
       }
     });
     el.on("out", () => {
-      if (!document.body.classList.contains("jxg-is-grabbing")) {
+      if (!document.documentElement.classList.contains("jxg-is-grabbing")) {
         container.style.cursor = "default";
       }
     });
-    el.on("down", () => {
-      setGrabbing(true);
-    });
-    el.on("drag", () => {
-      setGrabbing(true);
-    });
-    el.on("up", () => {
-      setGrabbing(false);
-    });
+    el.on("down", () => setGrabbing(true));
+    el.on("drag", () => setGrabbing(true));
+    el.on("up", () => setGrabbing(false));
   });
   board.on("up", () => setGrabbing(false));
   window.addEventListener("pointerup", () => setGrabbing(false));

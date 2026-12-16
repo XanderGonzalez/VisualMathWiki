@@ -158,6 +158,173 @@ window.GardenJXG = (() => {
       });
     },
 
+    setGrabbing(active, container, board) {
+      if (!document.getElementById("jxg-grabbing-style")) {
+        const styleTag = document.createElement("style");
+        styleTag.id = "jxg-grabbing-style";
+        styleTag.textContent =
+          "html.jxg-is-grabbing, html.jxg-is-grabbing * { cursor: grabbing !important; cursor: -webkit-grabbing !important; }";
+        document.head.appendChild(styleTag);
+      }
+
+      document.documentElement.classList.toggle("jxg-is-grabbing", active);
+      const svgRoot = board && board.renderer && board.renderer.svgRoot;
+      if (container) {
+        container.style.cursor = active ? "grabbing" : "default";
+      }
+      if (svgRoot) {
+        svgRoot.style.cursor = active ? "grabbing" : "default";
+      }
+    },
+
+    attachScrollbar(container, palette) {
+      const scrollWrapper =
+        container.closest(".jxg-scroll-wrapper") || container.parentElement;
+      if (!scrollWrapper) return null;
+
+      // Prevent duplicate scrollbars if called twice
+      if (
+        scrollWrapper.nextElementSibling &&
+        scrollWrapper.nextElementSibling.classList.contains(
+          "jxg-custom-scrollbar",
+        )
+      ) {
+        return scrollWrapper.nextElementSibling;
+      }
+
+      const active = (palette && palette.active) || {};
+      scrollWrapper.style.scrollbarWidth = "none";
+
+      const bar = document.createElement("div");
+      bar.className = "jxg-custom-scrollbar";
+      Object.assign(bar.style, {
+        display: "block",
+        position: "relative",
+        width: "100%",
+        maxWidth: "522px",
+        height: "14px",
+        marginTop: "6px",
+        marginLeft: "auto",
+        marginRight: "auto",
+        backgroundColor: active.bg || "#202324",
+        border: "1px solid " + (active.border || "#3a3e41"),
+        borderRadius: "7px",
+        boxSizing: "border-box",
+        touchAction: "none",
+        userSelect: "none",
+        cursor: "pointer",
+      });
+
+      const thumb = document.createElement("div");
+      thumb.className = "jxg-custom-thumb";
+      Object.assign(thumb.style, {
+        position: "absolute",
+        top: "2px",
+        left: "0px",
+        height: "8px",
+        minWidth: "36px",
+        backgroundColor: active.subtext || "#6b7280",
+        borderRadius: "4px",
+        cursor: "grab",
+      });
+
+      bar.appendChild(thumb);
+      scrollWrapper.insertAdjacentElement("afterend", bar);
+
+      const sync = () => {
+        const wrapperW = scrollWrapper.offsetWidth;
+        if (wrapperW > 0) {
+          bar.style.width = wrapperW + "px";
+        }
+
+        const scrollW = scrollWrapper.scrollWidth;
+        const clientW = scrollWrapper.clientWidth;
+        const trackW = Math.max(36, bar.clientWidth - 4);
+
+        if (scrollW <= clientW + 1) {
+          bar.style.opacity = "0.4";
+          bar.style.cursor = "default";
+          thumb.style.cursor = "default";
+          thumb.style.width = trackW + "px";
+          thumb.style.transform = "translateX(2px)";
+          return;
+        }
+
+        bar.style.opacity = "1";
+        bar.style.cursor = "pointer";
+        thumb.style.cursor = "grab";
+        const thumbW = Math.max(36, (clientW / scrollW) * trackW);
+        const maxScroll = scrollW - clientW;
+        const maxThumbX = trackW - thumbW;
+        const thumbX =
+          maxScroll > 0
+            ? (scrollWrapper.scrollLeft / maxScroll) * maxThumbX
+            : 0;
+
+        thumb.style.width = thumbW + "px";
+        thumb.style.transform = "translateX(" + (thumbX + 2) + "px)";
+      };
+
+      scrollWrapper.addEventListener("scroll", sync, { passive: true });
+      window.addEventListener("resize", sync);
+
+      let dragging = false;
+      let startX = 0;
+      let startScrollLeft = 0;
+
+      bar.addEventListener("pointerdown", (e) => {
+        if (scrollWrapper.scrollWidth <= scrollWrapper.clientWidth + 1) return;
+        e.preventDefault();
+        dragging = true;
+        this.setGrabbing(true);
+        bar.setPointerCapture(e.pointerId);
+
+        if (e.target !== thumb) {
+          const rect = bar.getBoundingClientRect();
+          const clickRatio = Math.max(
+            0,
+            Math.min(1, (e.clientX - rect.left) / rect.width),
+          );
+          scrollWrapper.scrollLeft =
+            clickRatio *
+            (scrollWrapper.scrollWidth - scrollWrapper.clientWidth);
+        }
+
+        startX = e.clientX;
+        startScrollLeft = scrollWrapper.scrollLeft;
+      });
+
+      bar.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const trackW = bar.clientWidth - 4;
+        const thumbW = thumb.offsetWidth;
+        const maxThumbX = Math.max(1, trackW - thumbW);
+        const maxScroll = scrollWrapper.scrollWidth - scrollWrapper.clientWidth;
+        const dx = e.clientX - startX;
+        scrollWrapper.scrollLeft =
+          startScrollLeft + (dx / maxThumbX) * maxScroll;
+      });
+
+      const stopDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        this.setGrabbing(false);
+        const canScroll =
+          scrollWrapper.scrollWidth > scrollWrapper.clientWidth + 1;
+        bar.style.cursor = canScroll ? "pointer" : "default";
+        thumb.style.cursor = canScroll ? "grab" : "default";
+      };
+
+      bar.addEventListener("pointerup", stopDrag);
+      bar.addEventListener("pointercancel", stopDrag);
+
+      sync();
+      requestAnimationFrame(sync);
+      setTimeout(sync, 150);
+
+      return bar;
+    },
+
     /**
      * Syncs a JSXGraph element's fillOpacity with CSS `jxg-basket-pulse 1.8s ease-in-out infinite`.
      */

@@ -26,7 +26,7 @@ Addition with [[rational numbers|rational]] and [[real numbers]] is visualized w
 </div>
 <script src="{{ '/assets/js/slide-ruler-addition.js' | relative_url }}" defer></script>
 
-Addition with complex numbers is visualized:
+Addition with [[complex numbers]] is visualized:
 
 <div class="jxg-scroll-wrapper jxg-tall">
   <div id="complex-addition" class="jxg-embed jxg-draggable"></div>

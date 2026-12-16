@@ -17,26 +17,12 @@ document.addEventListener("DOMContentLoaded", () => {
   board.options.precision.touchMaxDist = 36;
   container.style.touchAction = "none";
 
-  // Grabbing cursor override
-  if (!document.getElementById("jxg-grabbing-style")) {
-    const styleTag = document.createElement("style");
-    styleTag.id = "jxg-grabbing-style";
-    styleTag.textContent =
-      "html.jxg-is-grabbing, html.jxg-is-grabbing * { cursor: grabbing !important; cursor: -webkit-grabbing !important; }";
-    document.head.appendChild(styleTag);
-  }
+  // Attach shared custom horizontal scrollbar
+  GardenJXG.attachScrollbar(container, PALETTE);
 
-  function setGrabbing(active) {
-    document.documentElement.classList.toggle("jxg-is-grabbing", active);
-    const svgRoot = board.renderer && board.renderer.svgRoot;
-    if (active) {
-      container.style.cursor = "grabbing";
-      if (svgRoot) svgRoot.style.cursor = "grabbing";
-    } else {
-      container.style.cursor = "default";
-      if (svgRoot) svgRoot.style.cursor = "default";
-    }
-  }
+  const setGrabbing = (active) => {
+    GardenJXG.setGrabbing(active, container, board);
+  };
 
   const getColors = (dimmed) => {
     const t = dimmed ? PALETTE.dimmed : PALETTE.active;
@@ -338,7 +324,6 @@ document.addEventListener("DOMContentLoaded", () => {
     layer: 10,
   });
 
-  // ptTip sits at (z1.re + z2.re, z1.im + z2.im), which is both the head of z2 and the sum z1 + z2
   const ptTip = board.create("point", new Array(z1.re + z2.re, z1.im + z2.im), {
     size: 6.5,
     fillColor: PALETTE.active.amber,
@@ -365,10 +350,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   );
 
-  // 5. Tip-to-Tail Vectors:
-  //    vecZ1: (0, 0) -> z1
-  //    vecZ2: z1 -> (z1 + z2)   [tail of z2 is at head of z1]
-  //    vecSum: (0, 0) -> (z1 + z2)
+  // 5. Tip-to-Tail Vectors
   const vecZ1 = board.create(
     "arrow",
     new Array(
@@ -386,6 +368,7 @@ document.addEventListener("DOMContentLoaded", () => {
       fixed: true,
     },
   );
+
   const vecZ2 = board.create(
     "arrow",
     new Array(
@@ -406,6 +389,7 @@ document.addEventListener("DOMContentLoaded", () => {
       fixed: true,
     },
   );
+
   const vecSum = board.create(
     "arrow",
     new Array(
@@ -423,10 +407,7 @@ document.addEventListener("DOMContentLoaded", () => {
       fixed: true,
     },
   );
-  // Live Complex Value Labels:
-  // - labelZ1 at head of z1
-  // - labelZ2 at midpoint of z2 (shows the displacement vector z2's complex value)
-  // - labelSum at head of z1 + z2
+  // Live Complex Value Labels
   const labelZ1 = GardenJXG.createText(
     board,
     new Array(
@@ -504,7 +485,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     board.update();
   }
-  // Dragging z1's head moves z1 and carries z2's tail along with it
   function onDragZ1() {
     const nextRe = snapCoord(this.X(), MIN_X, MAX_X);
     const nextIm = snapCoord(this.Y(), MIN_Y, MAX_Y);
@@ -515,7 +495,6 @@ document.addEventListener("DOMContentLoaded", () => {
       updateScene();
     }
   }
-  // Dragging z2's head updates z2 = tip - z1
   function onDragTip() {
     const tipRe = snapCoord(this.X(), MIN_X, MAX_X);
     const tipIm = snapCoord(this.Y(), MIN_Y, MAX_Y);
