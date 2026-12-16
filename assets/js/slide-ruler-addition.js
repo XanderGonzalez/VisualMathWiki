@@ -7,34 +7,123 @@ document.addEventListener("DOMContentLoaded", () => {
   const PALETTE = GardenJXG.getPalette(container);
   const board = GardenJXG.createBoard(containerId, [0, 9.8, 14.6, 0], 520, 350);
 
+  // Mobile touch precision & gesture lock
   board.options.precision.touch = 28;
   board.options.precision.touchMaxDist = 36;
-  
-  function syncCustomScrollbar() {
-    const scrollW = scrollWrapper.scrollWidth;
-    const clientW = scrollWrapper.clientWidth;
-    const trackW = Math.max(36, bar.clientWidth - 4);
+  container.style.touchAction = "none";
 
-    if (scrollW <= clientW + 1) {
-      bar.classList.add("is-disabled");
-      thumb.style.width = `${trackW}px`;
-      thumb.style.transform = "translateX(2px)";
-      return;
+  // 0. Always-Visible Custom Horizontal Scrollbar
+  const scrollWrapper =
+    container.closest(".jxg-scroll-wrapper") || container.parentElement;
+  if (scrollWrapper) {
+    scrollWrapper.style.scrollbarWidth = "none";
+
+    const bar = document.createElement("div");
+    bar.className = "jxg-custom-scrollbar";
+    Object.assign(bar.style, {
+      display: "block",
+      position: "relative",
+      width: "100%",
+      maxWidth: "522px",
+      height: "14px",
+      marginTop: "6px",
+      backgroundColor: PALETTE.active.bg || "#202324",
+      border: `1px solid ${PALETTE.active.border || "#3a3e41"}`,
+      borderRadius: "7px",
+      boxSizing: "border-box",
+      touchAction: "none",
+      userSelect: "none",
+      cursor: "pointer",
+    });
+
+    const thumb = document.createElement("div");
+    thumb.className = "jxg-custom-thumb";
+    Object.assign(thumb.style, {
+      position: "absolute",
+      top: "2px",
+      left: "0px",
+      height: "8px",
+      minWidth: "36px",
+      backgroundColor: PALETTE.active.subtext || "#6b7280",
+      borderRadius: "4px",
+    });
+
+    bar.appendChild(thumb);
+    scrollWrapper.insertAdjacentElement("afterend", bar);
+
+    function syncCustomScrollbar() {
+      const scrollW = scrollWrapper.scrollWidth;
+      const clientW = scrollWrapper.clientWidth;
+      const trackW = Math.max(36, bar.clientWidth - 4);
+
+      if (scrollW <= clientW + 1) {
+        bar.style.opacity = "0.4";
+        bar.style.cursor = "default";
+        thumb.style.width = `${trackW}px`;
+        thumb.style.transform = "translateX(2px)";
+        return;
+      }
+
+      bar.style.opacity = "1";
+      bar.style.cursor = "pointer";
+      const thumbW = Math.max(36, (clientW / scrollW) * trackW);
+      const maxScroll = scrollW - clientW;
+      const maxThumbX = trackW - thumbW;
+      const thumbX =
+        maxScroll > 0 ? (scrollWrapper.scrollLeft / maxScroll) * maxThumbX : 0;
+
+      thumb.style.width = `${thumbW}px`;
+      thumb.style.transform = `translateX(${thumbX + 2}px)`;
     }
 
-    bar.classList.remove("is-disabled");
-    const thumbW = Math.max(36, (clientW / scrollW) * trackW);
-    const maxScroll = scrollW - clientW;
-    const maxThumbX = trackW - thumbW;
-    const thumbX =
-      maxScroll > 0 ? (scrollWrapper.scrollLeft / maxScroll) * maxThumbX : 0;
+    scrollWrapper.addEventListener("scroll", syncCustomScrollbar, {
+      passive: true,
+    });
+    window.addEventListener("resize", syncCustomScrollbar);
 
-    thumb.style.width = `${thumbW}px`;
-    thumb.style.transform = `translateX(${thumbX + 2}px)`;
-  }
+    let draggingBar = false;
+    let startX = 0;
+    let startScrollLeft = 0;
 
-  if (container) {
-    container.style.touchAction = "none";
+    bar.addEventListener("pointerdown", (e) => {
+      if (scrollWrapper.scrollWidth <= scrollWrapper.clientWidth + 1) return;
+      e.preventDefault();
+      bar.setPointerCapture(e.pointerId);
+      draggingBar = true;
+
+      if (e.target !== thumb) {
+        const rect = bar.getBoundingClientRect();
+        const clickRatio = Math.max(
+          0,
+          Math.min(1, (e.clientX - rect.left) / rect.width),
+        );
+        scrollWrapper.scrollLeft =
+          clickRatio * (scrollWrapper.scrollWidth - scrollWrapper.clientWidth);
+      }
+
+      startX = e.clientX;
+      startScrollLeft = scrollWrapper.scrollLeft;
+    });
+
+    bar.addEventListener("pointermove", (e) => {
+      if (!draggingBar) return;
+      const trackW = bar.clientWidth - 4;
+      const thumbW = thumb.offsetWidth;
+      const maxThumbX = Math.max(1, trackW - thumbW);
+      const maxScroll = scrollWrapper.scrollWidth - scrollWrapper.clientWidth;
+      const dx = e.clientX - startX;
+      scrollWrapper.scrollLeft = startScrollLeft + (dx / maxThumbX) * maxScroll;
+    });
+
+    const stopBarDrag = () => {
+      draggingBar = false;
+    };
+    bar.addEventListener("pointerup", stopBarDrag);
+    bar.addEventListener("pointercancel", stopBarDrag);
+
+    syncCustomScrollbar();
+    requestAnimationFrame(syncCustomScrollbar);
+    setTimeout(syncCustomScrollbar, 150);
   }
 
   const getColors = (dimmed) => {
@@ -114,7 +203,10 @@ document.addEventListener("DOMContentLoaded", () => {
     return false;
   }
 
-  // 1. Top Control Bar (y = 9.15): Mode Switch Pill (Left) & Reset (Right)
+  // 1. Top Control Bar (y = 9.15): Option 1 High-Contrast Mode Pill & Reset
+  const activeTabText = "#111315";
+  const inactiveTabText = PALETTE.active.primary;
+
   const pillBg = board.create(
     "polygon",
     [
@@ -162,7 +254,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "Rational ℚ",
     "control",
     {
-      color: PALETTE.active.bg,
+      color: activeTabText,
     },
   );
   const realLabel = GardenJXG.createText(
@@ -171,7 +263,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "Real ℝ",
     "control",
     {
-      color: PALETTE.active.subtext,
+      color: inactiveTabText,
     },
   );
   if (rationalLabel.rendNode)
@@ -189,7 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   );
 
-  // 2. Dedicated Full-Width Equation Row (lowered from 8.05 to 7.75)
+  // 2. Dedicated Full-Width Equation Row (y = 7.75)
   GardenJXG.createText(
     board,
     [7.3, 7.75],
@@ -263,13 +355,12 @@ document.addEventListener("DOMContentLoaded", () => {
         },
       );
       majorTicks.push({ seg: maj, isZero: u === 0 });
-
       const showLabel = maxUnit <= 5 || u % 2 === 0;
       if (showLabel) {
         const lbl = GardenJXG.createText(
           board,
           [() => getOriginX() + u * UNIT_W, yPos - 0.13],
-          u < 0 ? `−${Math.abs(u)}` : `${u}`,
+          u < 0 ? "−" + Math.abs(u) : String(u),
           "caption",
           {
             fontSize: 10,
@@ -278,7 +369,6 @@ document.addEventListener("DOMContentLoaded", () => {
         );
         majorLabels.push({ txt: lbl, isZero: u === 0 });
       }
-
       if (u < maxUnit) {
         for (let q = 1; q <= 3; q++) {
           const offset = u + q * 0.25;
@@ -300,7 +390,6 @@ document.addEventListener("DOMContentLoaded", () => {
           );
           rationalTicks.push(rTick);
         }
-
         for (let d = 1; d <= 9; d++) {
           const offset = u + d * 0.1;
           const dTick = board.create(
@@ -324,7 +413,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     }
-
     return {
       rowLabel,
       body,
@@ -334,13 +422,11 @@ document.addEventListener("DOMContentLoaded", () => {
       realTicks,
     };
   }
-
   // Build the 3 Rulers
   const rulerA = createRuler(Y_A, -4, 4, () => ORIGIN_X, "a");
   const rulerB = createRuler(Y_B, -4, 4, () => toBoardX(valA), "b");
   const rulerC = createRuler(Y_C, -8, 8, () => ORIGIN_X, "a + b");
-
-  // 4. Horizontal Track Lines & Glider Handles
+  // 4. Horizontal Track Lines, Visible Handles & Wide Mobile Touch Halos
   const trackA = board.create(
     "segment",
     [
@@ -349,7 +435,6 @@ document.addEventListener("DOMContentLoaded", () => {
     ],
     { visible: false, fixed: true },
   );
-
   const trackB = board.create(
     "segment",
     [
@@ -358,9 +443,8 @@ document.addEventListener("DOMContentLoaded", () => {
     ],
     { visible: false, fixed: true },
   );
-
   const handleA = board.create("glider", [toBoardX(valA), Y_A + 0.28, trackA], {
-    size: 7,
+    size: 7.5,
     fillColor: PALETTE.active.blue,
     strokeColor: PALETTE.active.primary,
     strokeWidth: 1.5,
@@ -369,12 +453,25 @@ document.addEventListener("DOMContentLoaded", () => {
     showInfobox: false,
     layer: 9,
   });
-
+  const touchHaloA = board.create(
+    "glider",
+    [toBoardX(valA), Y_A + 0.28, trackA],
+    {
+      size: 22,
+      fillColor: PALETTE.active.blue,
+      fillOpacity: 0,
+      strokeOpacity: 0,
+      withLabel: false,
+      highlight: false,
+      showInfobox: false,
+      layer: 10,
+    },
+  );
   const handleB = board.create(
     "glider",
     [toBoardX(valA + valB), Y_B + 0.28, trackB],
     {
-      size: 7,
+      size: 7.5,
       fillColor: PALETTE.active.amber,
       strokeColor: PALETTE.active.primary,
       strokeWidth: 1.5,
@@ -384,7 +481,20 @@ document.addEventListener("DOMContentLoaded", () => {
       layer: 9,
     },
   );
-
+  const touchHaloB = board.create(
+    "glider",
+    [toBoardX(valA + valB), Y_B + 0.28, trackB],
+    {
+      size: 22,
+      fillColor: PALETTE.active.amber,
+      fillOpacity: 0,
+      strokeOpacity: 0,
+      withLabel: false,
+      highlight: false,
+      showInfobox: false,
+      layer: 10,
+    },
+  );
   const pointC = board.create(
     "point",
     [() => toBoardX(valA + valB), Y_C + 0.28],
@@ -400,7 +510,6 @@ document.addEventListener("DOMContentLoaded", () => {
       layer: 8,
     },
   );
-
   // 5. Directional Vectors & Alignment Guides
   const vecA = board.create(
     "arrow",
@@ -416,7 +525,6 @@ document.addEventListener("DOMContentLoaded", () => {
       fixed: true,
     },
   );
-
   const vecB = board.create(
     "arrow",
     [
@@ -473,27 +581,40 @@ document.addEventListener("DOMContentLoaded", () => {
       fixed: true,
     },
   );
-  // 6. Fast Drag Handlers & Controls
-  handleA.on("drag", function () {
+  // 6. Sync Helper & Drag Handlers
+  function syncAllHandles() {
+    board.update();
+    handleA.setPosition(JXG.COORDS_BY_USER, [toBoardX(valA), Y_A + 0.28]);
+    touchHaloA.setPosition(JXG.COORDS_BY_USER, [toBoardX(valA), Y_A + 0.28]);
+    handleB.setPosition(JXG.COORDS_BY_USER, [
+      toBoardX(valA + valB),
+      Y_B + 0.28,
+    ]);
+    touchHaloB.setPosition(JXG.COORDS_BY_USER, [
+      toBoardX(valA + valB),
+      Y_B + 0.28,
+    ]);
+  }
+  function onDragA() {
     const nextA = snapValue(fromBoardX(this.X()));
     if (nextA !== valA) {
       valA = nextA;
-      handleA.setPosition(JXG.COORDS_BY_USER, [toBoardX(valA), Y_A + 0.28]);
-      handleB.setPosition(JXG.COORDS_BY_USER, [
-        toBoardX(valA + valB),
-        Y_B + 0.28,
-      ]);
+      syncAllHandles();
     }
     if (hintStage === "A") {
       hintStage = "B";
       updateScene();
     }
-  });
-  handleB.on("drag", function () {
+  }
+  function onDragB() {
     const nextB = snapValue(fromBoardX(this.X()) - valA);
     if (nextB !== valB) {
       valB = nextB;
       handleB.setPosition(JXG.COORDS_BY_USER, [
+        toBoardX(valA + valB),
+        Y_B + 0.28,
+      ]);
+      touchHaloB.setPosition(JXG.COORDS_BY_USER, [
         toBoardX(valA + valB),
         Y_B + 0.28,
       ]);
@@ -502,19 +623,18 @@ document.addEventListener("DOMContentLoaded", () => {
       hintStage = "done";
       updateScene();
     }
-  });
+  }
+  handleA.on("drag", onDragA);
+  touchHaloA.on("drag", onDragA);
+  handleB.on("drag", onDragB);
+  touchHaloB.on("drag", onDragB);
   if (pillBg.rendNode) {
     pillBg.rendNode.style.cursor = "pointer";
     GardenJXG.onTap(pillBg.rendNode, () => {
       mode = mode === "rational" ? "real" : "rational";
       valA = snapValue(valA);
       valB = snapValue(valB);
-      board.update(); // Sync trackB to snapped valA before positioning handleB
-      handleA.setPosition(JXG.COORDS_BY_USER, [toBoardX(valA), Y_A + 0.28]);
-      handleB.setPosition(JXG.COORDS_BY_USER, [
-        toBoardX(valA + valB),
-        Y_B + 0.28,
-      ]);
+      syncAllHandles();
       updateScene();
     });
   }
@@ -524,91 +644,108 @@ document.addEventListener("DOMContentLoaded", () => {
       valA = 0;
       valB = 0;
       hintStage = "A";
-      board.update(); // Recalculate trackB's endpoints for valA = 0 first
-      handleA.setPosition(JXG.COORDS_BY_USER, [toBoardX(0), Y_A + 0.28]);
-      handleB.setPosition(JXG.COORDS_BY_USER, [toBoardX(0), Y_B + 0.28]);
+      syncAllHandles();
       updateScene();
     });
   }
-  // 7. Batched Theme & Progressive Dimming Sync
+  // 7. Guaranteed-Flush Theme & Progressive Dimming Sync
   function styleRuler(ruler, key) {
     const dimmed = isStageDimmed(key);
     const theme = getColors(dimmed);
     const accent = key === "A" ? theme.a : key === "B" ? theme.b : theme.c;
+    const strokeCol = dimmed ? theme.border : accent;
     const isRational = mode === "rational";
     ruler.rowLabel.setAttribute({ color: accent });
     ruler.body.setAttribute({
       fillColor: theme.bg,
-      borders: {
-        strokeColor: dimmed ? theme.border : accent,
-        strokeWidth: 1.2,
-      },
+      strokeColor: strokeCol,
     });
+    if (ruler.body.rendNode) {
+      ruler.body.rendNode.style.stroke = strokeCol;
+    }
     for (let i = 0; i < ruler.majorTicks.length; i++) {
       const { seg, isZero } = ruler.majorTicks[i];
-      seg.setAttribute({ strokeColor: isZero ? accent : theme.primary });
+      const col = isZero ? accent : theme.primary;
+      seg.setAttribute({ strokeColor: col });
+      if (seg.rendNode) seg.rendNode.style.stroke = col;
     }
     for (let i = 0; i < ruler.majorLabels.length; i++) {
       const { txt, isZero } = ruler.majorLabels[i];
       txt.setAttribute({ color: isZero ? accent : theme.subtext });
     }
     for (let i = 0; i < ruler.rationalTicks.length; i++) {
-      ruler.rationalTicks[i].setAttribute({
-        visible: isRational,
-        strokeColor: theme.subtext,
-      });
+      const seg = ruler.rationalTicks[i];
+      seg.setAttribute({ visible: isRational, strokeColor: theme.subtext });
+      if (seg.rendNode) seg.rendNode.style.stroke = theme.subtext;
     }
     for (let i = 0; i < ruler.realTicks.length; i++) {
-      ruler.realTicks[i].setAttribute({
-        visible: !isRational,
-        strokeColor: theme.subtext,
-      });
+      const seg = ruler.realTicks[i];
+      seg.setAttribute({ visible: !isRational, strokeColor: theme.subtext });
+      if (seg.rendNode) seg.rendNode.style.stroke = theme.subtext;
     }
   }
   function updateScene() {
-    board.suspendUpdate();
-    const isRat = mode === "rational";
-    const activeTabText = "#111315";
-    const inactiveTabText = PALETTE.active.primary;
-
-    modePill.setAttribute({
-      fillColor: isRat ? PALETTE.active.blue : PALETTE.active.leafFill,
-    });
-    rationalLabel.setAttribute({
-      color: isRat ? activeTabText : inactiveTabText,
-    });
-    realLabel.setAttribute({
-      color: !isRat ? activeTabText : inactiveTabText,
-    });
-    styleRuler(rulerA, "A");
-    styleRuler(rulerB, "B");
-    styleRuler(rulerC, "C");
-    const themeA = getColors(isStageDimmed("A"));
-    const themeB = getColors(isStageDimmed("B"));
-    const themeC = getColors(isStageDimmed("C"));
-    handleA.setAttribute({ fillColor: themeA.a, strokeColor: themeA.primary });
-    handleB.setAttribute({ fillColor: themeB.b, strokeColor: themeB.primary });
-    pointC.setAttribute({ fillColor: themeC.c, strokeColor: themeC.primary });
-    vecA.setAttribute({ strokeColor: themeA.a });
-    vecB.setAttribute({ strokeColor: themeB.b });
-    vecC.setAttribute({ strokeColor: themeC.c });
-    guideAB.setAttribute({ strokeColor: themeB.a });
-    guideBC.setAttribute({ strokeColor: themeC.c });
-    if (handleA.rendNode) {
-      handleA.rendNode.style.cursor = "grab";
-      handleA.rendNode.classList.toggle(
-        "jxg-clickable-basket",
-        hintStage === "A",
-      );
+    try {
+      board.suspendUpdate();
+      const isRat = mode === "rational";
+      const pillCol = isRat ? PALETTE.active.blue : PALETTE.active.leafFill;
+      modePill.setAttribute({
+        fillColor: pillCol,
+        fillOpacity: 1,
+      });
+      if (modePill.rendNode) {
+        modePill.rendNode.style.fill = pillCol;
+      }
+      rationalLabel.setAttribute({
+        color: isRat ? activeTabText : inactiveTabText,
+      });
+      realLabel.setAttribute({
+        color: !isRat ? activeTabText : inactiveTabText,
+      });
+      styleRuler(rulerA, "A");
+      styleRuler(rulerB, "B");
+      styleRuler(rulerC, "C");
+      const themeA = getColors(isStageDimmed("A"));
+      const themeB = getColors(isStageDimmed("B"));
+      const themeC = getColors(isStageDimmed("C"));
+      handleA.setAttribute({
+        fillColor: themeA.a,
+        strokeColor: themeA.primary,
+      });
+      handleB.setAttribute({
+        fillColor: themeB.b,
+        strokeColor: themeB.primary,
+      });
+      pointC.setAttribute({ fillColor: themeC.c, strokeColor: themeC.primary });
+      vecA.setAttribute({ strokeColor: themeA.a });
+      vecB.setAttribute({ strokeColor: themeB.b });
+      vecC.setAttribute({ strokeColor: themeC.c });
+      guideAB.setAttribute({ strokeColor: themeB.a });
+      guideBC.setAttribute({ strokeColor: themeC.c });
+      if (handleA.rendNode) {
+        handleA.rendNode.style.cursor = "grab";
+        handleA.rendNode.classList.toggle(
+          "jxg-clickable-basket",
+          hintStage === "A",
+        );
+      }
+      if (touchHaloA.rendNode) {
+        touchHaloA.rendNode.style.cursor = "grab";
+      }
+      if (handleB.rendNode) {
+        handleB.rendNode.style.cursor = "grab";
+        handleB.rendNode.classList.toggle(
+          "jxg-clickable-basket",
+          hintStage === "B",
+        );
+      }
+      if (touchHaloB.rendNode) {
+        touchHaloB.rendNode.style.cursor = "grab";
+      }
+    } finally {
+      board.unsuspendUpdate();
+      board.fullUpdate();
     }
-    if (handleB.rendNode) {
-      handleB.rendNode.style.cursor = "grab";
-      handleB.rendNode.classList.toggle(
-        "jxg-clickable-basket",
-        hintStage === "B",
-      );
-    }
-    board.unsuspendUpdate();
   }
   updateScene();
 });
