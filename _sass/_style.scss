@@ -367,7 +367,7 @@ code {
 
 #slide-ruler-addition,
 .jxg-embed.jxg-draggable {
-  touch-action: pan-y !important;
+  touch-action: none !important;
   -webkit-user-select: none;
   user-select: none;
 }
