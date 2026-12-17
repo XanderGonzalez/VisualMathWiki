@@ -258,6 +258,27 @@ document.addEventListener("DOMContentLoaded", () => {
     { color: PALETTE.active.primary },
   );
 
+  const resetBtn = GardenJXG.createText(
+    board,
+    new Array(14.1, 7.55),
+    "↺ Reset",
+    "control",
+    {
+      anchorX: "right",
+      color: PALETTE.active.subtext,
+    },
+  );
+
+  if (resetBtn.rendNode) {
+    resetBtn.rendNode.style.cursor = "pointer";
+    GardenJXG.onTap(resetBtn.rendNode, () => {
+      countA = 2;
+      countB = 1;
+      hintStage = "a";
+      updateScene();
+    });
+  }
+
   const applesA = createApplePool(baskets.a, MAX_APPLES, false);
   const applesB = createApplePool(baskets.b, MAX_APPLES, true);
   const applesC = createApplePool(baskets.c, MAX_APPLES * 2, true);
