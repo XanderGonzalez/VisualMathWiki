@@ -12,10 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
     350,
   );
 
-  if (GardenJXG.attachScrollbar) {
-    GardenJXG.attachScrollbar(container, PALETTE);
-  }
-
   const getColors = (dimmed) => {
     const t = dimmed ? PALETTE.dimmed : PALETTE.active;
     return {

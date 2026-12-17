@@ -12,10 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
     292,
   );
 
-  if (GardenJXG.attachScrollbar) {
-    GardenJXG.attachScrollbar(container, PALETTE);
-  }
-
   let countA = 2;
   let countB = 1;
   const MAX_APPLES = 6;
