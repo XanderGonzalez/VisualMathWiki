@@ -5,7 +5,16 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!container || typeof JXG === "undefined" || !window.GardenJXG) return;
 
   const PALETTE = GardenJXG.getPalette(container);
-  const board = GardenJXG.createBoard(containerId, [0, 8.2, 14.6, 0], 520, 292);
+  const board = GardenJXG.createBoard(
+    containerId,
+    new Array(0, 8.2, 14.6, 0),
+    520,
+    292,
+  );
+
+  if (GardenJXG.attachScrollbar) {
+    GardenJXG.attachScrollbar(container, PALETTE);
+  }
 
   let countA = 2;
   let countB = 1;
@@ -33,24 +42,24 @@ document.addEventListener("DOMContentLoaded", () => {
     const botY = cfg.y;
     const botHalfW = halfW * 0.82;
 
-    const p1 = board.create("point", [cfg.x - halfW, topY], {
+    const p1 = board.create("point", new Array(cfg.x - halfW, topY), {
       visible: false,
       fixed: true,
     });
-    const p2 = board.create("point", [cfg.x + halfW, topY], {
+    const p2 = board.create("point", new Array(cfg.x + halfW, topY), {
       visible: false,
       fixed: true,
     });
-    const p3 = board.create("point", [cfg.x + botHalfW, botY], {
+    const p3 = board.create("point", new Array(cfg.x + botHalfW, botY), {
       visible: false,
       fixed: true,
     });
-    const p4 = board.create("point", [cfg.x - botHalfW, botY], {
+    const p4 = board.create("point", new Array(cfg.x - botHalfW, botY), {
       visible: false,
       fixed: true,
     });
 
-    const poly = board.create("polygon", [p1, p2, p3, p4], {
+    const poly = board.create("polygon", new Array(p1, p2, p3, p4), {
       fillColor: PALETTE.active.amber,
       fillOpacity: 0.18,
       highlight: false,
@@ -61,8 +70,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const titleText = GardenJXG.createText(
       board,
-      [cfg.x, botY - 0.65],
-      `${label}`,
+      new Array(cfg.x, botY - 0.65),
+      String(label),
       "title",
       {
         color: PALETTE.active.primary,
@@ -72,11 +81,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const countText = GardenJXG.createText(
       board,
-      [cfg.x, botY - 1.35],
+      new Array(cfg.x, botY - 1.35),
       () => {
-        if (label === "a") return `Count: ${countA}`;
-        if (label === "b") return `Count: ${countB}`;
-        return `Total: ${countA + countB}`;
+        if (label === "a") return "Count: " + countA;
+        if (label === "b") return "Count: " + countB;
+        return "Total: " + (countA + countB);
       },
       "caption",
       { color: PALETTE.active.subtext },
@@ -89,9 +98,10 @@ document.addEventListener("DOMContentLoaded", () => {
     basketObjs[label] = { poly, titleText, countText };
   }
 
-  function createApplePool(cfg, maxCount) {
-    const apples = [];
+  function createApplePool(cfg, maxCount, startsDimmed = false) {
+    const apples = new Array();
     const isBasketC = maxCount > MAX_APPLES;
+    const initTheme = startsDimmed ? PALETTE.dimmed : PALETTE.active;
 
     const cols = isBasketC ? 4 : 3;
     const xSpacing = isBasketC ? 0.74 : 0.7;
@@ -108,10 +118,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const ax = cfg.x + xOffset;
       const ay = cfg.y + yOffset;
 
-      const body = board.create("point", [ax, ay], {
+      const body = board.create("point", new Array(ax, ay), {
         size: 8.5,
-        fillColor: PALETTE.active.appleFill,
-        strokeColor: PALETTE.active.appleStroke,
+        fillColor: initTheme.appleFill,
+        strokeColor: initTheme.appleStroke,
         strokeWidth: 1.2,
         withLabel: false,
         highlight: false,
@@ -120,10 +130,10 @@ document.addEventListener("DOMContentLoaded", () => {
         visible: false,
       });
 
-      const leaf = board.create("point", [ax + 0.09, ay + 0.22], {
+      const leaf = board.create("point", new Array(ax + 0.09, ay + 0.22), {
         size: 2.5,
-        fillColor: PALETTE.active.leafFill,
-        strokeColor: PALETTE.active.leafStroke,
+        fillColor: initTheme.leafFill,
+        strokeColor: initTheme.leafStroke,
         withLabel: false,
         highlight: false,
         showInfobox: false,
@@ -170,6 +180,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     apples.forEach((apple, idx) => {
       const show = idx < count;
+      if (apple.body.rendNode) {
+        apple.body.rendNode.style.fill = theme.appleFill;
+        apple.body.rendNode.style.stroke = theme.appleStroke;
+      }
+      if (apple.leaf.rendNode) {
+        apple.leaf.rendNode.style.fill = theme.leafFill;
+        apple.leaf.rendNode.style.stroke = theme.leafStroke;
+      }
       apple.body.setAttribute({
         visible: show,
         fillColor: theme.appleFill,
@@ -199,48 +217,78 @@ document.addEventListener("DOMContentLoaded", () => {
   createBasket("b", baskets.b, incrementB);
   createBasket("c", baskets.c, null);
 
-  const plusOp = GardenJXG.createText(board, [4.45, 3.6], "+", "operator", {
-    color: PALETTE.dimmed.subtext,
-  });
+  const plusOp = GardenJXG.createText(
+    board,
+    new Array(4.45, 3.6),
+    "+",
+    "operator",
+    {
+      color: PALETTE.dimmed.subtext,
+    },
+  );
 
-  const eqOp = GardenJXG.createText(board, [8.9, 3.6], "=", "operator", {
-    color: PALETTE.dimmed.subtext,
-  });
+  const eqOp = GardenJXG.createText(
+    board,
+    new Array(8.9, 3.6),
+    "=",
+    "operator",
+    {
+      color: PALETTE.dimmed.subtext,
+    },
+  );
 
   GardenJXG.createText(
     board,
-    [7.3, 6.95],
+    new Array(7.3, 6.95),
     () => {
       const dimColor = PALETTE.dimmed.primary;
-      const bStyle = hintStage === "a" ? `style="color:${dimColor}"` : "";
-      const cStyle = hintStage !== "done" ? `style="color:${dimColor}"` : "";
-      return `${countA}  <span ${bStyle}>+  ${countB}</span>  <span ${cStyle}>=  ${countA + countB}</span>`;
+      const bStyle = hintStage === "a" ? 'style="color:' + dimColor + '"' : "";
+      const cStyle =
+        hintStage !== "done" ? 'style="color:' + dimColor + '"' : "";
+      return (
+        countA +
+        "  <span " +
+        bStyle +
+        ">+  " +
+        countB +
+        "</span>  <span " +
+        cStyle +
+        ">=  " +
+        (countA + countB) +
+        "</span>"
+      );
     },
     "equation",
     { color: PALETTE.active.primary },
   );
 
-  const applesA = createApplePool(baskets.a, MAX_APPLES);
-  const applesB = createApplePool(baskets.b, MAX_APPLES);
-  const applesC = createApplePool(baskets.c, MAX_APPLES * 2);
+  const applesA = createApplePool(baskets.a, MAX_APPLES, false);
+  const applesB = createApplePool(baskets.b, MAX_APPLES, true);
+  const applesC = createApplePool(baskets.c, MAX_APPLES * 2, true);
 
   function updateScene() {
-    const total = countA + countB;
+    try {
+      board.suspendUpdate();
+      const total = countA + countB;
 
-    board.update();
+      applyBasketStyle("a", applesA, countA);
+      applyBasketStyle("b", applesB, countB);
+      applyBasketStyle("c", applesC, total);
 
-    applyBasketStyle("a", applesA, countA);
-    applyBasketStyle("b", applesB, countB);
-    applyBasketStyle("c", applesC, total);
-
-    plusOp.setAttribute({
-      color:
-        hintStage === "a" ? PALETTE.dimmed.subtext : PALETTE.active.subtext,
-    });
-    eqOp.setAttribute({
-      color:
-        hintStage !== "done" ? PALETTE.dimmed.subtext : PALETTE.active.subtext,
-    });
+      plusOp.setAttribute({
+        color:
+          hintStage === "a" ? PALETTE.dimmed.subtext : PALETTE.active.subtext,
+      });
+      eqOp.setAttribute({
+        color:
+          hintStage !== "done"
+            ? PALETTE.dimmed.subtext
+            : PALETTE.active.subtext,
+      });
+    } finally {
+      board.unsuspendUpdate();
+      board.fullUpdate();
+    }
   }
 
   updateScene();

@@ -12,6 +12,10 @@ document.addEventListener("DOMContentLoaded", () => {
     350,
   );
 
+  if (GardenJXG.attachScrollbar) {
+    GardenJXG.attachScrollbar(container, PALETTE);
+  }
+
   const getColors = (dimmed) => {
     const t = dimmed ? PALETTE.dimmed : PALETTE.active;
     return {
@@ -284,7 +288,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  // Helper: Pool of weight blocks (initialized with owner color so it never flashes blue)
+  // Helper: Pool of weight blocks (initialized with stage-aware dimmed/active color)
   function createWeightPool(
     panPoint,
     maxCount,
@@ -296,8 +300,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const halfW = 0.16;
     const stepY = 0.24;
     const blocks = new Array();
-    const initFill =
-      ownerKey === "A" ? PALETTE.active.blue : PALETTE.active.amber;
+    const initTheme = getColors(isSideDimmed(stageName));
+    const initFill = ownerKey === "A" ? initTheme.a : initTheme.b;
 
     for (let i = 0; i < maxCount; i++) {
       const poly = board.create(
@@ -324,7 +328,7 @@ document.addEventListener("DOMContentLoaded", () => {
           fillColor: initFill,
           fillOpacity: 0.92,
           borders: {
-            strokeColor: PALETTE.active.primary,
+            strokeColor: initTheme.primary,
             strokeWidth: 0.75,
             highlight: false,
           },
@@ -411,7 +415,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         updateScene();
       });
-
       zone.rendNode.addEventListener("mouseenter", () => {
         zone.rendNode.style.cursor = canClick() ? "pointer" : "not-allowed";
       });
@@ -570,13 +573,18 @@ document.addEventListener("DOMContentLoaded", () => {
           );
         }
       });
-      // Style weights
+      // Style weights (sync inline SVG fill/stroke before toggling visibility)
       allWeights.forEach(({ poly, ownerKey, stageName, getCount, index }) => {
         const dimmed = isSideDimmed(stageName);
         const theme = getColors(dimmed);
         const fill = ownerKey === "A" ? theme.a : theme.b;
+        const show = index < getCount();
+        if (poly.rendNode) {
+          poly.rendNode.style.fill = fill;
+          poly.rendNode.style.stroke = theme.primary;
+        }
         poly.setAttribute({
-          visible: index < getCount(),
+          visible: show,
           fillColor: fill,
           borders: { strokeColor: theme.primary, strokeWidth: 0.75 },
         });
