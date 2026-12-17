@@ -3,6 +3,8 @@ title: Binary operation
 jsxgraph: true
 ---
 
+A **binary operation** is a function that maps two members of a [[set]] `S` to one member of `S`. [[Addition]], [[subtraction]], multiplication and division (with `0 ∉ S`) are examples of binary operations over the [[real numbers]]:
+
 <div class="jxg-scroll-wrapper jxg-tall">
   <div id="binary-operators" class="jxg-embed"></div>
 </div>

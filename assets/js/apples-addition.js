@@ -62,14 +62,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const titleText = GardenJXG.createText(
       board,
       [cfg.x, botY - 0.65],
-      `Basket ${label}`,
+      `${label}`,
       "title",
-      { color: PALETTE.active.primary },
+      {
+        color: PALETTE.active.primary,
+        fontSize: 22,
+      },
     );
 
     const countText = GardenJXG.createText(
       board,
-      [cfg.x, botY - 1.25],
+      [cfg.x, botY - 1.35],
       () => {
         if (label === "a") return `Count: ${countA}`;
         if (label === "b") return `Count: ${countB}`;
