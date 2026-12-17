@@ -5,7 +5,16 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!container || typeof JXG === "undefined" || !window.GardenJXG) return;
 
   const PALETTE = GardenJXG.getPalette(container);
-  const board = GardenJXG.createBoard(containerId, [0, 9.8, 14.6, 0], 520, 350);
+  const board = GardenJXG.createBoard(
+    containerId,
+    new Array(0, 9.8, 14.6, 0),
+    520,
+    350,
+  );
+
+  if (GardenJXG.attachScrollbar) {
+    GardenJXG.attachScrollbar(container, PALETTE);
+  }
 
   const getColors = (dimmed) => {
     const t = dimmed ? PALETTE.dimmed : PALETTE.active;
@@ -27,7 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const clamp = (v) => Math.max(-4, Math.min(4, v));
 
   // Onboarding sequence: 'A_pos' -> 'A_neg' -> 'B_pos' -> 'B_neg' -> 'done'
-  const STAGE_ORDER = ["A_pos", "A_neg", "B_pos", "B_neg", "done"];
+  const STAGE_ORDER = new Array("A_pos", "A_neg", "B_pos", "B_neg", "done");
   let hintStage = "A_pos";
 
   function isScaleDimmed(scaleKey) {
@@ -45,17 +54,28 @@ document.addEventListener("DOMContentLoaded", () => {
   // Prominent Top Equation Readout with progressive dimming
   GardenJXG.createText(
     board,
-    [7.3, 8.85],
+    new Array(7.3, 8.85),
     () => {
       const bDimmed = isScaleDimmed("B");
       const cDimmed = isScaleDimmed("C");
       const dimCol = PALETTE.dimmed.primary || "#57534e";
 
-      const bStr = valB < 0 ? `(${valB})` : `${valB}`;
-      const bStyle = bDimmed ? `style="color:${dimCol}"` : "";
-      const cStyle = cDimmed ? `style="color:${dimCol}"` : "";
+      const bStr = valB < 0 ? "(" + valB + ")" : String(valB);
+      const bStyle = bDimmed ? 'style="color:' + dimCol + '"' : "";
+      const cStyle = cDimmed ? 'style="color:' + dimCol + '"' : "";
 
-      return `${valA}  <span ${bStyle}>+  ${bStr}</span>  <span ${cStyle}>=  ${valA + valB}</span>`;
+      return (
+        valA +
+        "  <span " +
+        bStyle +
+        ">+  " +
+        bStr +
+        "</span>  <span " +
+        cStyle +
+        ">=  " +
+        (valA + valB) +
+        "</span>"
+      );
     },
     "equation",
     {
@@ -66,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Reset Button (top-right)
   const resetBtn = GardenJXG.createText(
     board,
-    [14.0, 9.0],
+    new Array(14.0, 9.0),
     "↺ Reset",
     "control",
     {
@@ -102,7 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Scale title
     const titleText = GardenJXG.createText(
       board,
-      [cx, cy + 1.48],
+      new Array(cx, cy + 1.48),
       labelFn,
       "title",
       {
@@ -112,12 +132,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const base = board.create(
       "polygon",
-      [
-        [cx - 0.7, cy - 1.32],
-        [cx + 0.7, cy - 1.32],
-        [cx + 0.45, cy - 1.14],
-        [cx - 0.45, cy - 1.14],
-      ],
+      new Array(
+        new Array(cx - 0.7, cy - 1.32),
+        new Array(cx + 0.7, cy - 1.32),
+        new Array(cx + 0.45, cy - 1.14),
+        new Array(cx - 0.45, cy - 1.14),
+      ),
       {
         fillColor: init.subtext,
         fillOpacity: 0.75,
@@ -130,10 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const pillar = board.create(
       "segment",
-      [
-        [cx, cy - 1.14],
-        [cx, cy],
-      ],
+      new Array(new Array(cx, cy - 1.14), new Array(cx, cy)),
       {
         strokeColor: init.subtext,
         strokeWidth: 3,
@@ -149,30 +166,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const leftTip = board.create(
       "point",
-      [
+      new Array(
         () => cx - halfArm * Math.cos(getTheta()),
         () => cy - halfArm * Math.sin(getTheta()),
-      ],
+      ),
       { visible: false },
     );
 
     const rightTip = board.create(
       "point",
-      [
+      new Array(
         () => cx + halfArm * Math.cos(getTheta()),
         () => cy + halfArm * Math.sin(getTheta()),
-      ],
+      ),
       { visible: false },
     );
 
-    const beam = board.create("segment", [leftTip, rightTip], {
+    const beam = board.create("segment", new Array(leftTip, rightTip), {
       strokeColor: init.primary,
       strokeWidth: 2.5,
       highlight: false,
       fixed: true,
     });
 
-    const pivot = board.create("point", [cx, cy], {
+    const pivot = board.create("point", new Array(cx, cy), {
       size: 2.5,
       fillColor: init.primary,
       strokeColor: init.bg,
@@ -184,24 +201,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const leftPan = board.create(
       "point",
-      [() => leftTip.X(), () => leftTip.Y() - hangerLen],
+      new Array(
+        () => leftTip.X(),
+        () => leftTip.Y() - hangerLen,
+      ),
       { visible: false },
     );
 
     const rightPan = board.create(
       "point",
-      [() => rightTip.X(), () => rightTip.Y() - hangerLen],
+      new Array(
+        () => rightTip.X(),
+        () => rightTip.Y() - hangerLen,
+      ),
       { visible: false },
     );
 
-    const leftHanger = board.create("segment", [leftTip, leftPan], {
+    const leftHanger = board.create("segment", new Array(leftTip, leftPan), {
       strokeColor: init.subtext,
       strokeWidth: 1.2,
       highlight: false,
       fixed: true,
     });
 
-    const rightHanger = board.create("segment", [rightTip, rightPan], {
+    const rightHanger = board.create("segment", new Array(rightTip, rightPan), {
       strokeColor: init.subtext,
       strokeWidth: 1.2,
       highlight: false,
@@ -210,10 +233,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const leftTray = board.create(
       "segment",
-      [
-        [() => leftPan.X() - panHalfW, () => leftPan.Y()],
-        [() => leftPan.X() + panHalfW, () => leftPan.Y()],
-      ],
+      new Array(
+        new Array(
+          () => leftPan.X() - panHalfW,
+          () => leftPan.Y(),
+        ),
+        new Array(
+          () => leftPan.X() + panHalfW,
+          () => leftPan.Y(),
+        ),
+      ),
       {
         strokeColor: init.primary,
         strokeWidth: 2.2,
@@ -224,10 +253,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const rightTray = board.create(
       "segment",
-      [
-        [() => rightPan.X() - panHalfW, () => rightPan.Y()],
-        [() => rightPan.X() + panHalfW, () => rightPan.Y()],
-      ],
+      new Array(
+        new Array(
+          () => rightPan.X() - panHalfW,
+          () => rightPan.Y(),
+        ),
+        new Array(
+          () => rightPan.X() + panHalfW,
+          () => rightPan.Y(),
+        ),
+      ),
       {
         strokeColor: init.primary,
         strokeWidth: 2.2,
@@ -253,7 +288,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  // Helper: Pool of weight blocks (tracks stageName so unused sides stay dimmed)
+  // Helper: Pool of weight blocks (initialized with owner color so it never flashes blue)
   function createWeightPool(
     panPoint,
     maxCount,
@@ -264,31 +299,33 @@ document.addEventListener("DOMContentLoaded", () => {
   ) {
     const halfW = 0.16;
     const stepY = 0.24;
-    const blocks = [];
+    const blocks = new Array();
+    const initFill =
+      ownerKey === "A" ? PALETTE.active.blue : PALETTE.active.amber;
 
     for (let i = 0; i < maxCount; i++) {
       const poly = board.create(
         "polygon",
-        [
-          [
+        new Array(
+          new Array(
             () => panPoint.X() + xOffset - halfW,
             () => panPoint.Y() + i * stepY + 0.03,
-          ],
-          [
+          ),
+          new Array(
             () => panPoint.X() + xOffset + halfW,
             () => panPoint.Y() + i * stepY + 0.03,
-          ],
-          [
+          ),
+          new Array(
             () => panPoint.X() + xOffset + halfW,
             () => panPoint.Y() + i * stepY + 0.22,
-          ],
-          [
+          ),
+          new Array(
             () => panPoint.X() + xOffset - halfW,
             () => panPoint.Y() + i * stepY + 0.22,
-          ],
-        ],
+          ),
+        ),
         {
-          fillColor: PALETTE.active.blue,
+          fillColor: initFill,
           fillOpacity: 0.92,
           borders: {
             strokeColor: PALETTE.active.primary,
@@ -324,7 +361,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // +1 / -1 pan badge
     const badge = GardenJXG.createText(
       board,
-      [() => panPoint.X(), () => panPoint.Y() + 1.18],
+      new Array(
+        () => panPoint.X(),
+        () => panPoint.Y() + 1.18,
+      ),
       signLabel,
       "badge",
       {
@@ -336,14 +376,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const zone = board.create(
       "polygon",
-      [
-        [() => panPoint.X() - halfW, () => panPoint.Y() - 0.12],
-        [() => panPoint.X() + halfW, () => panPoint.Y() - 0.12],
-        [() => panPoint.X() + halfW, () => panPoint.Y() + 1.36],
-        [() => panPoint.X() - halfW, () => panPoint.Y() + 1.36],
-      ],
+      new Array(
+        new Array(
+          () => panPoint.X() - halfW,
+          () => panPoint.Y() - 0.12,
+        ),
+        new Array(
+          () => panPoint.X() + halfW,
+          () => panPoint.Y() - 0.12,
+        ),
+        new Array(
+          () => panPoint.X() + halfW,
+          () => panPoint.Y() + 1.36,
+        ),
+        new Array(
+          () => panPoint.X() - halfW,
+          () => panPoint.Y() + 1.36,
+        ),
+      ),
       {
-        fillColor: PALETTE.active.blue,
+        fillColor:
+          ownerKey === "A" ? PALETTE.active.blue : PALETTE.active.amber,
         fillOpacity: 0.08,
         highlight: false,
         hasInnerPoints: true,
@@ -367,67 +420,62 @@ document.addEventListener("DOMContentLoaded", () => {
         zone.rendNode.style.cursor = canClick() ? "pointer" : "not-allowed";
       });
     }
-
     return { zone, badge, stageName, ownerKey, canClick };
   }
-
   // Build Scales
   const scaleA = createBalanceScale(
     3.6,
     6.1,
-    () => `a = ${valA}`,
+    () => "a = " + valA,
     () => Math.max(0, valA),
     () => Math.max(0, -valA),
     0.085,
   );
-
   const scaleB = createBalanceScale(
     11.0,
     6.1,
-    () => `b = ${valB}`,
+    () => "b = " + valB,
     () => Math.max(0, valB),
     () => Math.max(0, -valB),
     0.085,
   );
-
   const scaleC = createBalanceScale(
     7.3,
     2.45,
-    () => `a + b = ${valA + valB}`,
+    () => "a + b = " + (valA + valB),
     () => Math.max(0, valA) + Math.max(0, valB),
     () => Math.max(0, -valA) + Math.max(0, -valB),
     0.044,
   );
-
   // Build Weight Pools
-  const allWeights = [
-    ...createWeightPool(scaleA.leftPan, 4, 0, "A", "A_pos", () =>
+  const allWeights = new Array().concat(
+    createWeightPool(scaleA.leftPan, 4, 0, "A", "A_pos", () =>
       Math.max(0, valA),
     ),
-    ...createWeightPool(scaleA.rightPan, 4, 0, "A", "A_neg", () =>
+    createWeightPool(scaleA.rightPan, 4, 0, "A", "A_neg", () =>
       Math.max(0, -valA),
     ),
-    ...createWeightPool(scaleB.leftPan, 4, 0, "B", "B_pos", () =>
+    createWeightPool(scaleB.leftPan, 4, 0, "B", "B_pos", () =>
       Math.max(0, valB),
     ),
-    ...createWeightPool(scaleB.rightPan, 4, 0, "B", "B_neg", () =>
+    createWeightPool(scaleB.rightPan, 4, 0, "B", "B_neg", () =>
       Math.max(0, -valB),
     ),
-    ...createWeightPool(scaleC.leftPan, 4, -0.24, "A", "done", () =>
+    createWeightPool(scaleC.leftPan, 4, -0.24, "A", "done", () =>
       Math.max(0, valA),
     ),
-    ...createWeightPool(scaleC.leftPan, 4, 0.24, "B", "done", () =>
+    createWeightPool(scaleC.leftPan, 4, 0.24, "B", "done", () =>
       Math.max(0, valB),
     ),
-    ...createWeightPool(scaleC.rightPan, 4, -0.24, "A", "done", () =>
+    createWeightPool(scaleC.rightPan, 4, -0.24, "A", "done", () =>
       Math.max(0, -valA),
     ),
-    ...createWeightPool(scaleC.rightPan, 4, 0.24, "B", "done", () =>
+    createWeightPool(scaleC.rightPan, 4, 0.24, "B", "done", () =>
       Math.max(0, -valB),
     ),
-  ];
+  );
   // Build Hit Zones
-  const hitZones = [
+  const hitZones = new Array(
     createPanHitZone(
       "A_pos",
       scaleA.leftPan,
@@ -468,7 +516,7 @@ document.addEventListener("DOMContentLoaded", () => {
         valB = clamp(valB - 1);
       },
     ),
-  ];
+  );
   function applyScaleStyle(scaleKey, scaleObj) {
     const dimmed = isScaleDimmed(scaleKey);
     const theme = getColors(dimmed);
@@ -500,42 +548,47 @@ document.addEventListener("DOMContentLoaded", () => {
     parts.rightTray.setAttribute({ strokeColor: rightSideTheme.primary });
   }
   function updateScene() {
-    board.update();
-    applyScaleStyle("A", scaleA);
-    applyScaleStyle("B", scaleB);
-    applyScaleStyle("C", scaleC);
-    // Style hit zones & toggle CSS pulse class
-    hitZones.forEach(({ zone, badge, stageName, ownerKey, canClick }) => {
-      const dimmed = isSideDimmed(stageName);
-      const theme = getColors(dimmed);
-      const accent = ownerKey === "A" ? theme.a : theme.b;
-      badge.setAttribute({ color: accent });
-      zone.setAttribute({
-        fillColor: accent,
-        fillOpacity: dimmed ? 0.05 : 0.14,
+    try {
+      board.suspendUpdate();
+      applyScaleStyle("A", scaleA);
+      applyScaleStyle("B", scaleB);
+      applyScaleStyle("C", scaleC);
+      // Style hit zones & toggle CSS pulse class
+      hitZones.forEach(({ zone, badge, stageName, ownerKey, canClick }) => {
+        const dimmed = isSideDimmed(stageName);
+        const theme = getColors(dimmed);
+        const accent = ownerKey === "A" ? theme.a : theme.b;
+        badge.setAttribute({ color: accent });
+        zone.setAttribute({
+          fillColor: accent,
+          fillOpacity: dimmed ? 0.05 : 0.14,
+        });
+        if (zone.rendNode) {
+          zone.rendNode.style.stroke = accent;
+          zone.rendNode.style.strokeWidth = "1.75px";
+          zone.rendNode.style.strokeLinejoin = "round";
+          zone.rendNode.style.cursor = canClick() ? "pointer" : "not-allowed";
+          zone.rendNode.classList.toggle(
+            "jxg-clickable-basket",
+            hintStage === stageName,
+          );
+        }
       });
-      if (zone.rendNode) {
-        zone.rendNode.style.stroke = accent;
-        zone.rendNode.style.strokeWidth = "1.75px";
-        zone.rendNode.style.strokeLinejoin = "round";
-        zone.rendNode.style.cursor = canClick() ? "pointer" : "not-allowed";
-        zone.rendNode.classList.toggle(
-          "jxg-clickable-basket",
-          hintStage === stageName,
-        );
-      }
-    });
-    // Style weights
-    allWeights.forEach(({ poly, ownerKey, stageName, getCount, index }) => {
-      const dimmed = isSideDimmed(stageName);
-      const theme = getColors(dimmed);
-      const fill = ownerKey === "A" ? theme.a : theme.b;
-      poly.setAttribute({
-        visible: index < getCount(),
-        fillColor: fill,
-        borders: { strokeColor: theme.primary, strokeWidth: 0.75 },
+      // Style weights
+      allWeights.forEach(({ poly, ownerKey, stageName, getCount, index }) => {
+        const dimmed = isSideDimmed(stageName);
+        const theme = getColors(dimmed);
+        const fill = ownerKey === "A" ? theme.a : theme.b;
+        poly.setAttribute({
+          visible: index < getCount(),
+          fillColor: fill,
+          borders: { strokeColor: theme.primary, strokeWidth: 0.75 },
+        });
       });
-    });
+    } finally {
+      board.unsuspendUpdate();
+      board.fullUpdate();
+    }
   }
   updateScene();
 });

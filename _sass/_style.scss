@@ -422,3 +422,22 @@ code {
     border-radius: 5px;
   }
 }
+
+#binary-operators input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+#tooltip-wrapper {
+  .jxg-scroll-wrapper,
+  .jxg-embed,
+  .jxg-custom-scrollbar {
+    display: none !important;
+  }
+}

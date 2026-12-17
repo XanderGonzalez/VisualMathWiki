@@ -79,6 +79,7 @@
           tooltipContentHtml += iframe.contentWindow.document.querySelector('content').innerHTML
 
           tooltipContent.innerHTML = tooltipContentHtml
+          tooltipContent.querySelectorAll("script, .jxg-scroll-wrapper, .jxg-custom-scrollbar").forEach((el) => el.remove());
           linkHistories[event.target.href] = tooltipContentHtml
 
           tooltipWrapper.style.display = 'block';
