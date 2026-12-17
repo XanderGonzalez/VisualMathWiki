@@ -579,9 +579,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const theme = getColors(dimmed);
         const fill = ownerKey === "A" ? theme.a : theme.b;
         const show = index < getCount();
+
         if (poly.rendNode) {
           poly.rendNode.style.fill = fill;
           poly.rendNode.style.stroke = theme.primary;
+          poly.rendNode.style.strokeWidth = "0.75px";
         }
         poly.setAttribute({
           visible: show,
