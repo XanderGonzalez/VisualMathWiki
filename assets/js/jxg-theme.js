@@ -158,19 +158,27 @@ window.GardenJXG = (() => {
         showNavigation: false,
         showCopyright: false,
         keepAspectRatio: false,
+        resize: { enabled: false },
         pan: { enabled: false },
         zoom: { enabled: false },
         ...extraOptions,
       });
 
       if (width && height) {
-        board.resizeContainer(width, height);
+        board.resizeContainer(width, height, true, true);
         const container = document.getElementById(containerId);
         if (container) {
           container.style.width = width + "px";
           container.style.height = height + "px";
           container.style.minWidth = width + "px";
           container.style.minHeight = height + "px";
+          container.style.flexShrink = "0";
+        }
+        const svgRoot = board.renderer && board.renderer.svgRoot;
+        if (svgRoot) {
+          svgRoot.style.width = width + "px";
+          svgRoot.style.height = height + "px";
+          svgRoot.setAttribute("viewBox", "0 0 " + width + " " + height);
         }
       }
       return board;
