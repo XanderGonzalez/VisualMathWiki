@@ -3,7 +3,7 @@ title: Addition
 jsxgraph: true
 ---
 
-**Addition** is a [[binary operation]], usually denoted with the `+` sign. With [[natural numbers]] `a` and `b`, `a + b = c` is visualized with baskets of apples:
+**Addition** is a [[binary operation]], usually denoted with the + sign. With [[natural numbers]] $a$ and $b$, $a + b = c$ is visualized with baskets of apples:
 
 <div class="jxg-scroll-wrapper">
   <div id="apples-addition" class="jxg-embed"></div>
