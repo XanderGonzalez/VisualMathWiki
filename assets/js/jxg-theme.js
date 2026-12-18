@@ -1,21 +1,17 @@
 window.GardenJXG = (() => {
   const pulseTargets = new Map();
   let pulseRafId = null;
-  const PULSE_PERIOD = 1800; // Matches 1.8s in CSS
+  const PULSE_PERIOD = 1800;
 
-  // Matches CSS ease-in-out oscillation (0 -> 1 -> 0 over 1800ms)
   function getEaseInOutPulse(timeMs, offsetMs = 0) {
-    const cyclePos = ((timeMs + offsetMs) % PULSE_PERIOD) / PULSE_PERIOD; // 0.0 to 1.0
-    // Mirror the cycle so 0..0.5 rises (0->1) and 0.5..1.0 falls (1->0)
+    const cyclePos = ((timeMs + offsetMs) % PULSE_PERIOD) / PULSE_PERIOD;
     const halfPhase = cyclePos < 0.5 ? cyclePos * 2 : (1 - cyclePos) * 2;
-    // Cubic ease-in-out approximation matching CSS ease-in-out
     return halfPhase < 0.5
       ? 4 * halfPhase * halfPhase * halfPhase
       : 1 - Math.pow(-2 * halfPhase + 2, 3) / 2;
   }
 
   function tickPulse() {
-    // Anchor to document.timeline so it matches CSS @keyframes start time
     const now = document.timeline
       ? document.timeline.currentTime
       : performance.now();
@@ -50,6 +46,7 @@ window.GardenJXG = (() => {
         : performance.now();
       return getEaseInOutPulse(now, offsetMs);
     },
+
     getPalette() {
       return (
         window.JXG_THEME || {
@@ -77,10 +74,57 @@ window.GardenJXG = (() => {
       );
     },
 
+    createColorGetter(PALETTE) {
+      return (dimmed) => {
+        const t = dimmed ? PALETTE.dimmed : PALETTE.active;
+        return {
+          primary: t.primary || (dimmed ? "#57534e" : "#e8e6e3"),
+          subtext: t.subtext || (dimmed ? "#44403c" : "#9e9689"),
+          border: t.border || (dimmed ? "#2c2f31" : "#3a3e41"),
+          bg: PALETTE.active.bg || "#202324",
+          a: t.blue || (dimmed ? "#1e3a5f" : "#3391ff"),
+          b: t.amber || (dimmed ? "#4d3d22" : "#e5a93c"),
+          c: t.leafFill || (dimmed ? "#244738" : "#52b788"),
+        };
+      };
+    },
+
+    isStageDimmed(hintStage, key) {
+      const stage = String(hintStage).toUpperCase();
+      const k = String(key).toUpperCase();
+      if (k === "A") return false;
+      if (k === "B") return stage === "A";
+      if (k === "C") return stage !== "DONE";
+      return false;
+    },
+
+    createStageTracker(stages) {
+      let current = stages[0];
+      return {
+        get current() {
+          return current;
+        },
+        is(stage) {
+          return current === stage;
+        },
+        isBefore(stage) {
+          return stages.indexOf(current) < stages.indexOf(stage);
+        },
+        advanceFrom(stage) {
+          if (current === stage) {
+            const nextIdx = stages.indexOf(stage) + 1;
+            if (nextIdx < stages.length) current = stages[nextIdx];
+          }
+        },
+        reset() {
+          current = stages[0];
+        },
+      };
+    },
+
     FONT_FAMILY:
       'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
 
-    // Optional semantic font presets
     FONTS: {
       equation: {
         fontSize: 30,
@@ -124,10 +168,15 @@ window.GardenJXG = (() => {
       return board;
     },
 
-    // Helper to create standardized text elements from presets
+    enableTouch(board, container) {
+      board.options.precision.touch = 28;
+      board.options.precision.touchMaxDist = 36;
+      if (container) container.style.touchAction = "none";
+    },
+
     createText(board, coords, content, role = "title", overrides = {}) {
       const preset = this.FONTS[role] || {};
-      return board.create("text", [coords[0], coords[1], content], {
+      return board.create("text", new Array(coords[0], coords[1], content), {
         anchorX: "middle",
         fixed: true,
         highlight: false,
@@ -137,17 +186,335 @@ window.GardenJXG = (() => {
       });
     },
 
+    createModePill(board, PALETTE, opts) {
+      const {
+        x1,
+        x2,
+        y1,
+        y2,
+        padX = 0.06,
+        padY = 0.06,
+        leftLabel,
+        rightLabel,
+        isLeftActive,
+        onToggle,
+      } = opts;
+
+      const midX = (x1 + x2) / 2;
+      const midY = (y1 + y2) / 2;
+      const activeTabText = "#111315";
+      const inactiveTabText = PALETTE.active.primary;
+
+      const pillBg = board.create(
+        "polygon",
+        new Array(
+          new Array(x1, y2),
+          new Array(x2, y2),
+          new Array(x2, y1),
+          new Array(x1, y1),
+        ),
+        {
+          fillColor: PALETTE.active.border || "#3a3e41",
+          fillOpacity: 0.45,
+          borders: {
+            strokeColor: PALETTE.active.border || "#3a3e41",
+            strokeWidth: 1,
+            highlight: false,
+          },
+          vertices: { visible: false },
+          highlight: false,
+          fixed: true,
+        },
+      );
+
+      const modePill = board.create(
+        "polygon",
+        new Array(
+          new Array(() => (isLeftActive() ? x1 + padX : midX), y2 - padY),
+          new Array(() => (isLeftActive() ? midX : x2 - padX), y2 - padY),
+          new Array(() => (isLeftActive() ? midX : x2 - padX), y1 + padY),
+          new Array(() => (isLeftActive() ? x1 + padX : midX), y1 + padY),
+        ),
+        {
+          fillColor: PALETTE.active.blue,
+          fillOpacity: 1,
+          borders: { visible: false },
+          vertices: { visible: false },
+          highlight: false,
+          fixed: true,
+        },
+      );
+      if (modePill.rendNode) modePill.rendNode.style.pointerEvents = "none";
+
+      const leftText = this.createText(
+        board,
+        new Array((x1 + midX) / 2, midY),
+        leftLabel,
+        "control",
+        { color: activeTabText },
+      );
+      const rightText = this.createText(
+        board,
+        new Array((midX + x2) / 2, midY),
+        rightLabel,
+        "control",
+        { color: inactiveTabText },
+      );
+      if (leftText.rendNode) leftText.rendNode.style.pointerEvents = "none";
+      if (rightText.rendNode) rightText.rendNode.style.pointerEvents = "none";
+
+      if (pillBg.rendNode && onToggle) {
+        pillBg.rendNode.style.cursor = "pointer";
+        this.onTap(pillBg.rendNode, onToggle);
+      }
+
+      return {
+        update() {
+          const leftOn = isLeftActive();
+          const pillCol = leftOn
+            ? PALETTE.active.blue
+            : PALETTE.active.leafFill;
+          modePill.setAttribute({ fillColor: pillCol, fillOpacity: 1 });
+          if (modePill.rendNode) modePill.rendNode.style.fill = pillCol;
+          leftText.setAttribute({
+            color: leftOn ? activeTabText : inactiveTabText,
+          });
+          rightText.setAttribute({
+            color: !leftOn ? activeTabText : inactiveTabText,
+          });
+        },
+      };
+    },
+
+    createResetButton(board, PALETTE, coords, onReset) {
+      const btn = this.createText(board, coords, "↺ Reset", "control", {
+        anchorX: "right",
+        color: PALETTE.active.subtext,
+      });
+      if (btn.rendNode && onReset) {
+        btn.rendNode.style.cursor = "pointer";
+        this.onTap(btn.rendNode, onReset);
+      }
+      return btn;
+    },
+
+    createDragHandle(board, container, PALETTE, opts) {
+      const {
+        type = "point",
+        coords,
+        size = 6.5,
+        haloSize = 22,
+        color = PALETTE.active.blue,
+        onDrag,
+      } = opts;
+
+      const handle = board.create(type, coords, {
+        size,
+        fillColor: color,
+        strokeColor: PALETTE.active.primary,
+        strokeWidth: 1.5,
+        withLabel: false,
+        highlight: false,
+        showInfobox: false,
+        layer: 9,
+      });
+
+      const halo = board.create(type, coords, {
+        size: haloSize,
+        fillColor: color,
+        fillOpacity: 0,
+        strokeOpacity: 0,
+        withLabel: false,
+        highlight: false,
+        showInfobox: false,
+        layer: 10,
+      });
+
+      const setGrabbing = (active) => {
+        this.setGrabbing(active, container, board);
+      };
+
+      new Array(handle, halo).forEach((el) => {
+        if (!el) return;
+        if (el.rendNode) el.rendNode.style.cursor = "grab";
+        el.on("over", () => {
+          if (!document.documentElement.classList.contains("jxg-is-grabbing")) {
+            container.style.cursor = "grab";
+          }
+        });
+        el.on("out", () => {
+          if (!document.documentElement.classList.contains("jxg-is-grabbing")) {
+            container.style.cursor = "default";
+          }
+        });
+        el.on("down", () => setGrabbing(true));
+        el.on("drag", () => setGrabbing(true));
+        el.on("up", () => setGrabbing(false));
+        if (onDrag) {
+          el.on("drag", function () {
+            onDrag.call(this);
+          });
+        }
+      });
+      if (!board._gardenGrabResetBound) {
+        board._gardenGrabResetBound = true;
+        board.on("up", () => setGrabbing(false));
+        window.addEventListener("pointerup", () => setGrabbing(false));
+        window.addEventListener("mouseup", () => setGrabbing(false));
+        window.addEventListener("pointercancel", () => setGrabbing(false));
+      }
+      return {
+        handle,
+        halo,
+        setPos(xy) {
+          handle.setPosition(JXG.COORDS_BY_USER, xy);
+          halo.setPosition(JXG.COORDS_BY_USER, xy);
+        },
+        setStyle(attrs) {
+          handle.setAttribute(attrs);
+        },
+        setPulse(active) {
+          if (handle.rendNode) {
+            handle.rendNode.style.cursor = "grab";
+            handle.rendNode.classList.toggle("jxg-clickable-basket", active);
+          }
+          if (halo.rendNode) {
+            halo.rendNode.style.cursor = "grab";
+          }
+        },
+      };
+    },
+    placeOverlay(board, container, el, bx, by) {
+      if (getComputedStyle(container).position === "static") {
+        container.style.position = "relative";
+      }
+      const bbox = board.getBoundingBox();
+      const leftPct = ((bx - bbox[0]) / (bbox[2] - bbox[0])) * 100;
+      const topPct = ((bbox[1] - by) / (bbox[1] - bbox[3])) * 100;
+      Object.assign(el.style, {
+        position: "absolute",
+        left: leftPct + "%",
+        top: topPct + "%",
+        transform: "translate(-50%, -50%)",
+        zIndex: "20",
+        boxSizing: "border-box",
+      });
+    },
+    createNumberStepper(PALETTE, opts) {
+      const { initialRaw = "0", ariaLabel = "Value", onValueChange } = opts;
+      if (!document.getElementById("jxg-hide-native-spinners")) {
+        const styleTag = document.createElement("style");
+        styleTag.id = "jxg-hide-native-spinners";
+        styleTag.textContent =
+          '.jxg-number-stepper input[type="number"] { -moz-appearance: textfield; appearance: textfield; }' +
+          '.jxg-number-stepper input[type="number"]::-webkit-inner-spin-button,' +
+          '.jxg-number-stepper input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }';
+        document.head.appendChild(styleTag);
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "jxg-number-stepper";
+      Object.assign(wrap.style, {
+        display: "flex",
+        alignItems: "stretch",
+        width: "92px",
+        height: "36px",
+        borderRadius: "6px",
+        overflow: "hidden",
+        backgroundColor: PALETTE.active.bg || "#202324",
+        transition: "border-color 0.15s ease",
+      });
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = "any";
+      input.value = initialRaw;
+      input.setAttribute("aria-label", ariaLabel);
+      Object.assign(input.style, {
+        width: "68px",
+        height: "100%",
+        border: "none",
+        outline: "none",
+        backgroundColor: "transparent",
+        fontFamily: this.FONT_FAMILY || "inherit",
+        fontVariantNumeric: "tabular-nums",
+        fontWeight: "700",
+        fontSize: "16px",
+        textAlign: "center",
+        padding: "0 2px",
+        MozAppearance: "textfield",
+      });
+      const btnCol = document.createElement("div");
+      Object.assign(btnCol.style, {
+        display: "flex",
+        flexDirection: "column",
+        width: "24px",
+        borderLeft: "1px solid " + (PALETTE.active.border || "#3a3e41"),
+      });
+      const makeStepBtn = (symbol, delta, label) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = symbol;
+        btn.setAttribute("aria-label", label);
+        Object.assign(btn.style, {
+          flex: "1",
+          border: "none",
+          padding: "0",
+          margin: "0",
+          backgroundColor: "transparent",
+          color: PALETTE.active.subtext || "#9e9689",
+          fontSize: "9px",
+          lineHeight: "1",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          userSelect: "none",
+        });
+        btn.addEventListener("pointerenter", () => {
+          btn.style.backgroundColor = "rgba(255, 255, 255, 0.08)";
+          btn.style.color = PALETTE.active.primary || "#e8e6e3";
+        });
+        btn.addEventListener("pointerleave", () => {
+          btn.style.backgroundColor = "transparent";
+          btn.style.color = PALETTE.active.subtext || "#9e9689";
+        });
+        btn.addEventListener("click", () => {
+          const trimmed = input.value.trim();
+          const parsed =
+            trimmed === "" ||
+            trimmed === "-" ||
+            trimmed === "." ||
+            trimmed === "-."
+              ? 0
+              : Number(trimmed);
+          const base = Number.isFinite(parsed) ? parsed : 0;
+          const next = Math.round((base + delta) * 10000) / 10000;
+          input.value = String(next);
+          if (onValueChange) onValueChange(input.value);
+        });
+        return btn;
+      };
+      const upBtn = makeStepBtn("▲", 1, "Increase " + ariaLabel);
+      const downBtn = makeStepBtn("▼", -1, "Decrease " + ariaLabel);
+      downBtn.style.borderTop =
+        "1px solid " + (PALETTE.active.border || "#3a3e41");
+      btnCol.appendChild(upBtn);
+      btnCol.appendChild(downBtn);
+      wrap.appendChild(input);
+      wrap.appendChild(btnCol);
+      input.addEventListener("input", () => {
+        if (onValueChange) onValueChange(input.value);
+      });
+      return { wrap, input };
+    },
     onTap(node, handler) {
       if (!node || !handler) return;
       node.style.cursor = "pointer";
       let startX = 0;
       let startY = 0;
-
       node.addEventListener("pointerdown", (e) => {
         startX = e.clientX;
         startY = e.clientY;
       });
-
       node.addEventListener("pointerup", (e) => {
         if (
           Math.abs(e.clientX - startX) < 10 &&
@@ -157,7 +524,6 @@ window.GardenJXG = (() => {
         }
       });
     },
-
     setGrabbing(active, container, board) {
       if (!document.getElementById("jxg-grabbing-style")) {
         const styleTag = document.createElement("style");
@@ -166,7 +532,6 @@ window.GardenJXG = (() => {
           "html.jxg-is-grabbing, html.jxg-is-grabbing * { cursor: grabbing !important; cursor: -webkit-grabbing !important; }";
         document.head.appendChild(styleTag);
       }
-
       document.documentElement.classList.toggle("jxg-is-grabbing", active);
       const svgRoot = board && board.renderer && board.renderer.svgRoot;
       if (container) {
@@ -176,13 +541,10 @@ window.GardenJXG = (() => {
         svgRoot.style.cursor = active ? "grabbing" : "default";
       }
     },
-
     attachScrollbar(container, palette) {
       const scrollWrapper =
         container.closest(".jxg-scroll-wrapper") || container.parentElement;
       if (!scrollWrapper) return null;
-
-      // Prevent duplicate scrollbars if called twice
       if (
         scrollWrapper.nextElementSibling &&
         scrollWrapper.nextElementSibling.classList.contains(
@@ -191,10 +553,8 @@ window.GardenJXG = (() => {
       ) {
         return scrollWrapper.nextElementSibling;
       }
-
       const active = (palette && palette.active) || {};
       scrollWrapper.style.scrollbarWidth = "none";
-
       const bar = document.createElement("div");
       bar.className = "jxg-custom-scrollbar";
       Object.assign(bar.style, {
@@ -214,7 +574,6 @@ window.GardenJXG = (() => {
         userSelect: "none",
         cursor: "pointer",
       });
-
       const thumb = document.createElement("div");
       thumb.className = "jxg-custom-thumb";
       Object.assign(thumb.style, {
@@ -227,20 +586,16 @@ window.GardenJXG = (() => {
         borderRadius: "4px",
         cursor: "grab",
       });
-
       bar.appendChild(thumb);
       scrollWrapper.insertAdjacentElement("afterend", bar);
-
       const sync = () => {
         const wrapperW = scrollWrapper.offsetWidth;
         if (wrapperW > 0) {
           bar.style.width = wrapperW + "px";
         }
-
         const scrollW = scrollWrapper.scrollWidth;
         const clientW = scrollWrapper.clientWidth;
         const trackW = Math.max(36, bar.clientWidth - 4);
-
         if (scrollW <= clientW + 1) {
           bar.style.opacity = "0.4";
           bar.style.cursor = "default";
@@ -249,7 +604,6 @@ window.GardenJXG = (() => {
           thumb.style.transform = "translateX(2px)";
           return;
         }
-
         bar.style.opacity = "1";
         bar.style.cursor = "pointer";
         thumb.style.cursor = "grab";
@@ -260,25 +614,20 @@ window.GardenJXG = (() => {
           maxScroll > 0
             ? (scrollWrapper.scrollLeft / maxScroll) * maxThumbX
             : 0;
-
         thumb.style.width = thumbW + "px";
         thumb.style.transform = "translateX(" + (thumbX + 2) + "px)";
       };
-
       scrollWrapper.addEventListener("scroll", sync, { passive: true });
       window.addEventListener("resize", sync);
-
       let dragging = false;
       let startX = 0;
       let startScrollLeft = 0;
-
       bar.addEventListener("pointerdown", (e) => {
         if (scrollWrapper.scrollWidth <= scrollWrapper.clientWidth + 1) return;
         e.preventDefault();
         dragging = true;
         this.setGrabbing(true);
         bar.setPointerCapture(e.pointerId);
-
         if (e.target !== thumb) {
           const rect = bar.getBoundingClientRect();
           const clickRatio = Math.max(
@@ -289,11 +638,9 @@ window.GardenJXG = (() => {
             clickRatio *
             (scrollWrapper.scrollWidth - scrollWrapper.clientWidth);
         }
-
         startX = e.clientX;
         startScrollLeft = scrollWrapper.scrollLeft;
       });
-
       bar.addEventListener("pointermove", (e) => {
         if (!dragging) return;
         const trackW = bar.clientWidth - 4;
@@ -304,7 +651,6 @@ window.GardenJXG = (() => {
         scrollWrapper.scrollLeft =
           startScrollLeft + (dx / maxThumbX) * maxScroll;
       });
-
       const stopDrag = () => {
         if (!dragging) return;
         dragging = false;
@@ -314,34 +660,21 @@ window.GardenJXG = (() => {
         bar.style.cursor = canScroll ? "pointer" : "default";
         thumb.style.cursor = canScroll ? "grab" : "default";
       };
-
       bar.addEventListener("pointerup", stopDrag);
       bar.addEventListener("pointercancel", stopDrag);
-
       sync();
       requestAnimationFrame(sync);
       setTimeout(sync, 150);
-
       return bar;
     },
-
-    /**
-     * Syncs a JSXGraph element's fillOpacity with CSS `jxg-basket-pulse 1.8s ease-in-out infinite`.
-     */
     registerPulse(el, { min = 0.08, max = 0.35, offset = 0 } = {}) {
       if (!el) return;
       pulseTargets.set(el, { min, max, offset });
       ensurePulseLoop();
     },
-
     unregisterPulse(el) {
       pulseTargets.delete(el);
     },
-
-    /**
-     * Optional helper to snap any dynamically added CSS `.jxg-basket-pulse` elements
-     * to the exact same timeline phase.
-     */
     syncCSSAnimations(animationName = "jxg-basket-pulse") {
       if (!document.getAnimations) return;
       document.getAnimations().forEach((anim) => {

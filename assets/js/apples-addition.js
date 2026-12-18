@@ -12,62 +12,50 @@ document.addEventListener("DOMContentLoaded", () => {
     292,
   );
 
+  GardenJXG.enableTouch(board, container);
+
   let countA = 2;
   let countB = 1;
   const MAX_APPLES = 6;
-  let hintStage = "a"; // 'a' -> 'b' -> 'done'
+  let hintStage = "A"; // 'A' -> 'B' -> 'done'
 
   const baskets = {
-    a: { x: 2.2, y: 2.3, width: 3.1, height: 2.4, interactive: true },
-    b: { x: 6.7, y: 2.3, width: 3.1, height: 2.4, interactive: true },
-    c: { x: 11.75, y: 2.3, width: 4.4, height: 3.0, interactive: false },
+    A: { x: 2.2, y: 2.3, width: 3.1, height: 2.4, interactive: true },
+    B: { x: 6.7, y: 2.3, width: 3.1, height: 2.4, interactive: true },
+    C: { x: 11.75, y: 2.3, width: 4.4, height: 3.0, interactive: false },
   };
 
   const basketObjs = {};
 
-  function isBasketDimmed(label) {
-    if (label === "a") return false;
-    if (label === "b") return hintStage === "a";
-    if (label === "c") return hintStage !== "done";
-    return false;
-  }
-
-  function createBasket(label, cfg, onClickHandler) {
+  function createBasket(key, cfg, onClickHandler) {
     const halfW = cfg.width / 2;
     const topY = cfg.y + cfg.height;
     const botY = cfg.y;
     const botHalfW = halfW * 0.82;
 
-    const p1 = board.create("point", new Array(cfg.x - halfW, topY), {
-      visible: false,
-      fixed: true,
-    });
-    const p2 = board.create("point", new Array(cfg.x + halfW, topY), {
-      visible: false,
-      fixed: true,
-    });
-    const p3 = board.create("point", new Array(cfg.x + botHalfW, botY), {
-      visible: false,
-      fixed: true,
-    });
-    const p4 = board.create("point", new Array(cfg.x - botHalfW, botY), {
-      visible: false,
-      fixed: true,
-    });
-
-    const poly = board.create("polygon", new Array(p1, p2, p3, p4), {
-      fillColor: PALETTE.active.amber,
-      fillOpacity: 0.18,
-      highlight: false,
-      hasInnerPoints: true,
-      fixed: true,
-      borders: { visible: false },
-    });
+    const poly = board.create(
+      "polygon",
+      new Array(
+        new Array(cfg.x - halfW, topY),
+        new Array(cfg.x + halfW, topY),
+        new Array(cfg.x + botHalfW, botY),
+        new Array(cfg.x - botHalfW, botY),
+      ),
+      {
+        fillColor: PALETTE.active.amber,
+        fillOpacity: 0.18,
+        highlight: false,
+        hasInnerPoints: true,
+        fixed: true,
+        vertices: { visible: false },
+        borders: { visible: false },
+      },
+    );
 
     const titleText = GardenJXG.createText(
       board,
       new Array(cfg.x, botY - 0.65),
-      String(label),
+      key.toLowerCase(),
       "title",
       {
         color: PALETTE.active.primary,
@@ -79,8 +67,8 @@ document.addEventListener("DOMContentLoaded", () => {
       board,
       new Array(cfg.x, botY - 1.35),
       () => {
-        if (label === "a") return "Count: " + countA;
-        if (label === "b") return "Count: " + countB;
+        if (key === "A") return "Count: " + countA;
+        if (key === "B") return "Count: " + countB;
         return "Total: " + (countA + countB);
       },
       "caption",
@@ -91,7 +79,7 @@ document.addEventListener("DOMContentLoaded", () => {
       GardenJXG.onTap(poly.rendNode, onClickHandler);
     }
 
-    basketObjs[label] = { poly, titleText, countText };
+    basketObjs[key] = { poly, titleText, countText };
   }
 
   function createApplePool(cfg, maxCount, startsDimmed = false) {
@@ -108,11 +96,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const col = i % cols;
       const row = Math.floor(i / cols);
 
-      const xOffset = (col - (cols - 1) / 2) * xSpacing;
-      const yOffset = baseYOffset + row * ySpacing;
-
-      const ax = cfg.x + xOffset;
-      const ay = cfg.y + yOffset;
+      const ax = cfg.x + (col - (cols - 1) / 2) * xSpacing;
+      const ay = cfg.y + baseYOffset + row * ySpacing;
 
       const body = board.create("point", new Array(ax, ay), {
         size: 8.5,
@@ -145,14 +130,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return apples;
   }
 
-  function applyBasketStyle(label, apples, count) {
-    const dimmed = isBasketDimmed(label);
+  function applyBasketStyle(key, apples, count) {
+    const dimmed = GardenJXG.isStageDimmed(hintStage, key);
     const theme = dimmed ? PALETTE.dimmed : PALETTE.active;
-    const isC = label === "c";
-    const strokeCol = isC ? theme.blue : theme.amber;
+    const strokeCol = key === "C" ? theme.blue : theme.amber;
     const fillOp = dimmed ? 0.05 : 0.18;
 
-    const { poly, titleText, countText } = basketObjs[label];
+    const { poly, titleText, countText } = basketObjs[key];
 
     poly.setAttribute({
       fillColor: strokeCol,
@@ -166,8 +150,8 @@ document.addEventListener("DOMContentLoaded", () => {
       poly.rendNode.style.strokeLinecap = "round";
 
       const shouldPulse =
-        (label === "a" && hintStage === "a") ||
-        (label === "b" && hintStage === "b");
+        (key === "A" && hintStage === "A") ||
+        (key === "B" && hintStage === "B");
       poly.rendNode.classList.toggle("jxg-clickable-basket", shouldPulse);
     }
 
@@ -197,30 +181,26 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function incrementA() {
+  createBasket("A", baskets.A, () => {
     countA = (countA + 1) % (MAX_APPLES + 1);
-    if (hintStage === "a") hintStage = "b";
+    if (hintStage === "A") hintStage = "B";
     updateScene();
-  }
+  });
 
-  function incrementB() {
+  createBasket("B", baskets.B, () => {
     countB = (countB + 1) % (MAX_APPLES + 1);
-    if (hintStage === "b") hintStage = "done";
+    if (hintStage === "B") hintStage = "done";
     updateScene();
-  }
+  });
 
-  createBasket("a", baskets.a, incrementA);
-  createBasket("b", baskets.b, incrementB);
-  createBasket("c", baskets.c, null);
+  createBasket("C", baskets.C, null);
 
   const plusOp = GardenJXG.createText(
     board,
     new Array(4.45, 3.6),
     "+",
     "operator",
-    {
-      color: PALETTE.dimmed.subtext,
-    },
+    { color: PALETTE.dimmed.subtext },
   );
 
   const eqOp = GardenJXG.createText(
@@ -228,9 +208,7 @@ document.addEventListener("DOMContentLoaded", () => {
     new Array(8.9, 3.6),
     "=",
     "operator",
-    {
-      color: PALETTE.dimmed.subtext,
-    },
+    { color: PALETTE.dimmed.subtext },
   );
 
   GardenJXG.createText(
@@ -238,9 +216,12 @@ document.addEventListener("DOMContentLoaded", () => {
     new Array(7.3, 6.95),
     () => {
       const dimColor = PALETTE.dimmed.primary;
-      const bStyle = hintStage === "a" ? 'style="color:' + dimColor + '"' : "";
-      const cStyle =
-        hintStage !== "done" ? 'style="color:' + dimColor + '"' : "";
+      const bStyle = GardenJXG.isStageDimmed(hintStage, "B")
+        ? 'style="color:' + dimColor + '"'
+        : "";
+      const cStyle = GardenJXG.isStageDimmed(hintStage, "C")
+        ? 'style="color:' + dimColor + '"'
+        : "";
       return (
         countA +
         "  <span " +
@@ -258,49 +239,33 @@ document.addEventListener("DOMContentLoaded", () => {
     { color: PALETTE.active.primary },
   );
 
-  const resetBtn = GardenJXG.createText(
-    board,
-    new Array(14.1, 7.55),
-    "↺ Reset",
-    "control",
-    {
-      anchorX: "right",
-      color: PALETTE.active.subtext,
-    },
-  );
+  GardenJXG.createResetButton(board, PALETTE, new Array(14.1, 7.55), () => {
+    countA = 2;
+    countB = 1;
+    hintStage = "A";
+    updateScene();
+  });
 
-  if (resetBtn.rendNode) {
-    resetBtn.rendNode.style.cursor = "pointer";
-    GardenJXG.onTap(resetBtn.rendNode, () => {
-      countA = 2;
-      countB = 1;
-      hintStage = "a";
-      updateScene();
-    });
-  }
-
-  const applesA = createApplePool(baskets.a, MAX_APPLES, false);
-  const applesB = createApplePool(baskets.b, MAX_APPLES, true);
-  const applesC = createApplePool(baskets.c, MAX_APPLES * 2, true);
+  const applesA = createApplePool(baskets.A, MAX_APPLES, false);
+  const applesB = createApplePool(baskets.B, MAX_APPLES, true);
+  const applesC = createApplePool(baskets.C, MAX_APPLES * 2, true);
 
   function updateScene() {
     try {
       board.suspendUpdate();
-      const total = countA + countB;
-
-      applyBasketStyle("a", applesA, countA);
-      applyBasketStyle("b", applesB, countB);
-      applyBasketStyle("c", applesC, total);
+      applyBasketStyle("A", applesA, countA);
+      applyBasketStyle("B", applesB, countB);
+      applyBasketStyle("C", applesC, countA + countB);
 
       plusOp.setAttribute({
-        color:
-          hintStage === "a" ? PALETTE.dimmed.subtext : PALETTE.active.subtext,
+        color: GardenJXG.isStageDimmed(hintStage, "B")
+          ? PALETTE.dimmed.subtext
+          : PALETTE.active.subtext,
       });
       eqOp.setAttribute({
-        color:
-          hintStage !== "done"
-            ? PALETTE.dimmed.subtext
-            : PALETTE.active.subtext,
+        color: GardenJXG.isStageDimmed(hintStage, "C")
+          ? PALETTE.dimmed.subtext
+          : PALETTE.active.subtext,
       });
     } finally {
       board.unsuspendUpdate();

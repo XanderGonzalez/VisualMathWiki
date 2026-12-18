@@ -12,30 +12,9 @@ document.addEventListener("DOMContentLoaded", () => {
     350,
   );
 
-  // Mobile touch precision & gesture lock
-  board.options.precision.touch = 28;
-  board.options.precision.touchMaxDist = 36;
-  container.style.touchAction = "none";
-
-  // Attach shared custom horizontal scrollbar
+  GardenJXG.enableTouch(board, container);
   GardenJXG.attachScrollbar(container, PALETTE);
-
-  const setGrabbing = (active) => {
-    GardenJXG.setGrabbing(active, container, board);
-  };
-
-  const getColors = (dimmed) => {
-    const t = dimmed ? PALETTE.dimmed : PALETTE.active;
-    return {
-      primary: t.primary || (dimmed ? "#57534e" : "#e8e6e3"),
-      subtext: t.subtext || (dimmed ? "#44403c" : "#9e9689"),
-      border: t.border || (dimmed ? "#2c2f31" : "#3a3e41"),
-      bg: PALETTE.active.bg || "#202324",
-      a: t.blue || (dimmed ? "#1e3a5f" : "#3391ff"),
-      b: t.amber || (dimmed ? "#4d3d22" : "#e5a93c"),
-      c: t.leafFill || (dimmed ? "#244738" : "#52b788"),
-    };
-  };
+  const getColors = GardenJXG.createColorGetter(PALETTE);
 
   // Layout constants
   const ORIGIN_X = 7.3;
@@ -94,90 +73,31 @@ document.addEventListener("DOMContentLoaded", () => {
     return neg && wrapNeg ? "(" + signed + ")" : signed;
   }
 
-  function isStageDimmed(key) {
-    if (key === "A") return false;
-    if (key === "B") return hintStage === "A";
-    if (key === "C") return hintStage !== "done";
-    return false;
-  }
-
   // 1. Top Control Bar (y = 9.15)
-  const activeTabText = "#111315";
-  const inactiveTabText = PALETTE.active.primary;
+  const modeToggle = GardenJXG.createModePill(board, PALETTE, {
+    x1: 0.5,
+    x2: 4.3,
+    y1: 8.82,
+    y2: 9.48,
+    leftLabel: "Rational ℚ",
+    rightLabel: "Real ℝ",
+    isLeftActive: () => mode === "rational",
+    onToggle: () => {
+      mode = mode === "rational" ? "real" : "rational";
+      valA = snapValue(valA);
+      valB = snapValue(valB);
+      syncAllHandles();
+      updateScene();
+    },
+  });
 
-  const pillBg = board.create(
-    "polygon",
-    new Array(
-      new Array(0.5, 9.48),
-      new Array(4.3, 9.48),
-      new Array(4.3, 8.82),
-      new Array(0.5, 8.82),
-    ),
-    {
-      fillColor: PALETTE.active.border || "#3a3e41",
-      fillOpacity: 0.45,
-      borders: {
-        strokeColor: PALETTE.active.border || "#3a3e41",
-        strokeWidth: 1,
-        highlight: false,
-      },
-      vertices: { visible: false },
-      highlight: false,
-      fixed: true,
-    },
-  );
-
-  const modePill = board.create(
-    "polygon",
-    new Array(
-      new Array(() => (mode === "rational" ? 0.56 : 2.4), 9.42),
-      new Array(() => (mode === "rational" ? 2.4 : 4.24), 9.42),
-      new Array(() => (mode === "rational" ? 2.4 : 4.24), 8.88),
-      new Array(() => (mode === "rational" ? 0.56 : 2.4), 8.88),
-    ),
-    {
-      fillColor: PALETTE.active.blue,
-      fillOpacity: 1,
-      borders: { visible: false },
-      vertices: { visible: false },
-      highlight: false,
-      fixed: true,
-    },
-  );
-  if (modePill.rendNode) modePill.rendNode.style.pointerEvents = "none";
-
-  const rationalLabel = GardenJXG.createText(
-    board,
-    new Array(1.48, 9.15),
-    "Rational ℚ",
-    "control",
-    {
-      color: activeTabText,
-    },
-  );
-  const realLabel = GardenJXG.createText(
-    board,
-    new Array(3.32, 9.15),
-    "Real ℝ",
-    "control",
-    {
-      color: inactiveTabText,
-    },
-  );
-  if (rationalLabel.rendNode)
-    rationalLabel.rendNode.style.pointerEvents = "none";
-  if (realLabel.rendNode) realLabel.rendNode.style.pointerEvents = "none";
-
-  const resetBtn = GardenJXG.createText(
-    board,
-    new Array(14.1, 9.15),
-    "↺ Reset",
-    "control",
-    {
-      anchorX: "right",
-      color: PALETTE.active.subtext,
-    },
-  );
+  GardenJXG.createResetButton(board, PALETTE, new Array(14.1, 9.15), () => {
+    valA = 0;
+    valB = 0;
+    hintStage = "A";
+    syncAllHandles();
+    updateScene();
+  });
 
   // 2. Dedicated Full-Width Equation Row (y = 7.75)
   GardenJXG.createText(
@@ -185,8 +105,12 @@ document.addEventListener("DOMContentLoaded", () => {
     new Array(7.3, 7.75),
     () => {
       const dimCol = PALETTE.dimmed.primary || "#57534e";
-      const bStyle = isStageDimmed("B") ? 'style="color:' + dimCol + '"' : "";
-      const cStyle = isStageDimmed("C") ? 'style="color:' + dimCol + '"' : "";
+      const bStyle = GardenJXG.isStageDimmed(hintStage, "B")
+        ? 'style="color:' + dimCol + '"'
+        : "";
+      const cStyle = GardenJXG.isStageDimmed(hintStage, "C")
+        ? 'style="color:' + dimCol + '"'
+        : "";
       const aStr = formatNumber(valA, false);
       const bStr = formatNumber(valB, true);
       const cStr = formatNumber(valA + valB, false);
@@ -341,7 +265,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const rulerB = createRuler(Y_B, -4, 4, () => toBoardX(valA), "b");
   const rulerC = createRuler(Y_C, -8, 8, () => ORIGIN_X, "a + b");
 
-  // 4. Horizontal Track Lines, Visible Handles & Wide Mobile Touch Halos
+  // 4. Horizontal Track Lines & Draggable Handles
   const trackA = board.create(
     "segment",
     new Array(
@@ -360,63 +284,42 @@ document.addEventListener("DOMContentLoaded", () => {
     { visible: false, fixed: true },
   );
 
-  const handleA = board.create(
-    "glider",
-    new Array(toBoardX(valA), Y_A + 0.28, trackA),
-    {
-      size: 7.5,
-      fillColor: PALETTE.active.blue,
-      strokeColor: PALETTE.active.primary,
-      strokeWidth: 1.5,
-      withLabel: false,
-      highlight: false,
-      showInfobox: false,
-      layer: 9,
+  const dragA = GardenJXG.createDragHandle(board, container, PALETTE, {
+    type: "glider",
+    coords: new Array(toBoardX(valA), Y_A + 0.28, trackA),
+    size: 7.5,
+    color: PALETTE.active.blue,
+    onDrag() {
+      const nextA = snapValue(fromBoardX(this.X()));
+      if (nextA !== valA) {
+        valA = nextA;
+        syncAllHandles();
+      }
+      if (hintStage === "A") {
+        hintStage = "B";
+        updateScene();
+      }
     },
-  );
+  });
 
-  const touchHaloA = board.create(
-    "glider",
-    new Array(toBoardX(valA), Y_A + 0.28, trackA),
-    {
-      size: 22,
-      fillColor: PALETTE.active.blue,
-      fillOpacity: 0,
-      strokeOpacity: 0,
-      withLabel: false,
-      highlight: false,
-      showInfobox: false,
-      layer: 10,
+  const dragB = GardenJXG.createDragHandle(board, container, PALETTE, {
+    type: "glider",
+    coords: new Array(toBoardX(valA + valB), Y_B + 0.28, trackB),
+    size: 7.5,
+    color: PALETTE.active.amber,
+    onDrag() {
+      const nextB = snapValue(fromBoardX(this.X()) - valA);
+      if (nextB !== valB) {
+        valB = nextB;
+        dragB.setPos(new Array(toBoardX(valA + valB), Y_B + 0.28));
+      }
+      if (hintStage === "B") {
+        hintStage = "done";
+        updateScene();
+      }
     },
-  );
-  const handleB = board.create(
-    "glider",
-    new Array(toBoardX(valA + valB), Y_B + 0.28, trackB),
-    {
-      size: 7.5,
-      fillColor: PALETTE.active.amber,
-      strokeColor: PALETTE.active.primary,
-      strokeWidth: 1.5,
-      withLabel: false,
-      highlight: false,
-      showInfobox: false,
-      layer: 9,
-    },
-  );
-  const touchHaloB = board.create(
-    "glider",
-    new Array(toBoardX(valA + valB), Y_B + 0.28, trackB),
-    {
-      size: 22,
-      fillColor: PALETTE.active.amber,
-      fillOpacity: 0,
-      strokeOpacity: 0,
-      withLabel: false,
-      highlight: false,
-      showInfobox: false,
-      layer: 10,
-    },
-  );
+  });
+
   const pointC = board.create(
     "point",
     new Array(() => toBoardX(valA + valB), Y_C + 0.28),
@@ -432,6 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
       layer: 8,
     },
   );
+
   // 5. Directional Vectors & Alignment Guides
   const vecA = board.create(
     "arrow",
@@ -447,6 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
       fixed: true,
     },
   );
+
   const vecB = board.create(
     "arrow",
     new Array(
@@ -461,6 +366,7 @@ document.addEventListener("DOMContentLoaded", () => {
       fixed: true,
     },
   );
+
   const vecC = board.create(
     "arrow",
     new Array(
@@ -503,121 +409,21 @@ document.addEventListener("DOMContentLoaded", () => {
       fixed: true,
     },
   );
-  // 6. Sync Helper, Grabbing Cursors & Drag Handlers
-  const interactiveHandles = new Array(
-    handleA,
-    touchHaloA,
-    handleB,
-    touchHaloB,
-  );
-  interactiveHandles.forEach((el) => {
-    if (!el) return;
-    if (el.rendNode) el.rendNode.style.cursor = "grab";
-    el.on("over", () => {
-      if (!document.documentElement.classList.contains("jxg-is-grabbing")) {
-        container.style.cursor = "grab";
-      }
-    });
-    el.on("out", () => {
-      if (!document.documentElement.classList.contains("jxg-is-grabbing")) {
-        container.style.cursor = "default";
-      }
-    });
-    el.on("down", () => setGrabbing(true));
-    el.on("drag", () => setGrabbing(true));
-    el.on("up", () => setGrabbing(false));
-  });
-  board.on("up", () => setGrabbing(false));
-  window.addEventListener("pointerup", () => setGrabbing(false));
-  window.addEventListener("mouseup", () => setGrabbing(false));
-  window.addEventListener("pointercancel", () => setGrabbing(false));
   function syncAllHandles() {
     board.update();
-    handleA.setPosition(
-      JXG.COORDS_BY_USER,
-      new Array(toBoardX(valA), Y_A + 0.28),
-    );
-    touchHaloA.setPosition(
-      JXG.COORDS_BY_USER,
-      new Array(toBoardX(valA), Y_A + 0.28),
-    );
-    handleB.setPosition(
-      JXG.COORDS_BY_USER,
-      new Array(toBoardX(valA + valB), Y_B + 0.28),
-    );
-    touchHaloB.setPosition(
-      JXG.COORDS_BY_USER,
-      new Array(toBoardX(valA + valB), Y_B + 0.28),
-    );
+    dragA.setPos(new Array(toBoardX(valA), Y_A + 0.28));
+    dragB.setPos(new Array(toBoardX(valA + valB), Y_B + 0.28));
   }
-  function onDragA() {
-    const nextA = snapValue(fromBoardX(this.X()));
-    if (nextA !== valA) {
-      valA = nextA;
-      syncAllHandles();
-    }
-    if (hintStage === "A") {
-      hintStage = "B";
-      updateScene();
-    }
-  }
-  function onDragB() {
-    const nextB = snapValue(fromBoardX(this.X()) - valA);
-    if (nextB !== valB) {
-      valB = nextB;
-      handleB.setPosition(
-        JXG.COORDS_BY_USER,
-        new Array(toBoardX(valA + valB), Y_B + 0.28),
-      );
-      touchHaloB.setPosition(
-        JXG.COORDS_BY_USER,
-        new Array(toBoardX(valA + valB), Y_B + 0.28),
-      );
-    }
-    if (hintStage === "B") {
-      hintStage = "done";
-      updateScene();
-    }
-  }
-  handleA.on("drag", onDragA);
-  touchHaloA.on("drag", onDragA);
-  handleB.on("drag", onDragB);
-  touchHaloB.on("drag", onDragB);
-  if (pillBg.rendNode) {
-    pillBg.rendNode.style.cursor = "pointer";
-    GardenJXG.onTap(pillBg.rendNode, () => {
-      mode = mode === "rational" ? "real" : "rational";
-      valA = snapValue(valA);
-      valB = snapValue(valB);
-      syncAllHandles();
-      updateScene();
-    });
-  }
-  if (resetBtn.rendNode) {
-    resetBtn.rendNode.style.cursor = "pointer";
-    GardenJXG.onTap(resetBtn.rendNode, () => {
-      valA = 0;
-      valB = 0;
-      hintStage = "A";
-      syncAllHandles();
-      updateScene();
-    });
-  }
-  // 7. Guaranteed-Flush Theme & Progressive Dimming Sync
+  // 6. Theme & Progressive Dimming Sync
   function styleRuler(ruler, key) {
-    const dimmed = isStageDimmed(key);
+    const dimmed = GardenJXG.isStageDimmed(hintStage, key);
     const theme = getColors(dimmed);
     const accent = key === "A" ? theme.a : key === "B" ? theme.b : theme.c;
     const strokeCol = dimmed ? theme.border : accent;
     const isRational = mode === "rational";
     ruler.rowLabel.setAttribute({ color: accent });
-    ruler.body.setAttribute({
-      fillColor: theme.bg,
-      strokeColor: strokeCol,
-    });
-    if (ruler.body.rendNode) {
-      ruler.body.rendNode.style.stroke = strokeCol;
-    }
+    ruler.body.setAttribute({ fillColor: theme.bg, strokeColor: strokeCol });
+    if (ruler.body.rendNode) ruler.body.rendNode.style.stroke = strokeCol;
     for (let i = 0; i < ruler.majorTicks.length; i++) {
       const { seg, isZero } = ruler.majorTicks[i];
       const col = isZero ? accent : theme.primary;
@@ -642,61 +448,23 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateScene() {
     try {
       board.suspendUpdate();
-      const isRat = mode === "rational";
-      const pillCol = isRat ? PALETTE.active.blue : PALETTE.active.leafFill;
-      modePill.setAttribute({
-        fillColor: pillCol,
-        fillOpacity: 1,
-      });
-      if (modePill.rendNode) {
-        modePill.rendNode.style.fill = pillCol;
-      }
-      rationalLabel.setAttribute({
-        color: isRat ? activeTabText : inactiveTabText,
-      });
-      realLabel.setAttribute({
-        color: !isRat ? activeTabText : inactiveTabText,
-      });
+      modeToggle.update();
       styleRuler(rulerA, "A");
       styleRuler(rulerB, "B");
       styleRuler(rulerC, "C");
-      const themeA = getColors(isStageDimmed("A"));
-      const themeB = getColors(isStageDimmed("B"));
-      const themeC = getColors(isStageDimmed("C"));
-      handleA.setAttribute({
-        fillColor: themeA.a,
-        strokeColor: themeA.primary,
-      });
-      handleB.setAttribute({
-        fillColor: themeB.b,
-        strokeColor: themeB.primary,
-      });
+      const themeA = getColors(GardenJXG.isStageDimmed(hintStage, "A"));
+      const themeB = getColors(GardenJXG.isStageDimmed(hintStage, "B"));
+      const themeC = getColors(GardenJXG.isStageDimmed(hintStage, "C"));
+      dragA.setStyle({ fillColor: themeA.a, strokeColor: themeA.primary });
+      dragB.setStyle({ fillColor: themeB.b, strokeColor: themeB.primary });
       pointC.setAttribute({ fillColor: themeC.c, strokeColor: themeC.primary });
       vecA.setAttribute({ strokeColor: themeA.a });
       vecB.setAttribute({ strokeColor: themeB.b });
       vecC.setAttribute({ strokeColor: themeC.c });
       guideAB.setAttribute({ strokeColor: themeB.a });
       guideBC.setAttribute({ strokeColor: themeC.c });
-      if (handleA.rendNode) {
-        handleA.rendNode.style.cursor = "grab";
-        handleA.rendNode.classList.toggle(
-          "jxg-clickable-basket",
-          hintStage === "A",
-        );
-      }
-      if (touchHaloA.rendNode) {
-        touchHaloA.rendNode.style.cursor = "grab";
-      }
-      if (handleB.rendNode) {
-        handleB.rendNode.style.cursor = "grab";
-        handleB.rendNode.classList.toggle(
-          "jxg-clickable-basket",
-          hintStage === "B",
-        );
-      }
-      if (touchHaloB.rendNode) {
-        touchHaloB.rendNode.style.cursor = "grab";
-      }
+      dragA.setPulse(hintStage === "A");
+      dragB.setPulse(hintStage === "B");
     } finally {
       board.unsuspendUpdate();
       board.fullUpdate();

@@ -12,53 +12,32 @@ document.addEventListener("DOMContentLoaded", () => {
     350,
   );
 
-  const getColors = (dimmed) => {
-    const t = dimmed ? PALETTE.dimmed : PALETTE.active;
-    return {
-      primary: t.primary || (dimmed ? "#57534e" : "#e8e6e3"),
-      subtext: t.subtext || (dimmed ? "#44403c" : "#9e9689"),
-      border: t.border || (dimmed ? "#2c2f31" : "#3a3e41"),
-      bg: PALETTE.active.bg || "#202324",
-      a: t.blue || (dimmed ? "#1e3a5f" : "#3391ff"),
-      b: t.amber || (dimmed ? "#4d3d22" : "#e5a93c"),
-      c: t.leafFill || (dimmed ? "#244738" : "#52b788"),
-      cStroke: t.leafStroke || (dimmed ? "#1b3329" : "#2d6a4f"),
-    };
-  };
+  GardenJXG.enableTouch(board, container);
+  const getColors = GardenJXG.createColorGetter(PALETTE);
 
-  // State variables (integers in [-4, 4])
   let valA = 3;
   let valB = -2;
   const clamp = (v) => Math.max(-4, Math.min(4, v));
 
-  // Onboarding sequence: 'A_pos' -> 'A_neg' -> 'B_pos' -> 'B_neg' -> 'done'
-  const STAGE_ORDER = new Array("A_pos", "A_neg", "B_pos", "B_neg", "done");
-  let hintStage = "A_pos";
+  const stages = GardenJXG.createStageTracker(
+    new Array("A_pos", "A_neg", "B_pos", "B_neg", "done"),
+  );
 
   function isScaleDimmed(scaleKey) {
     if (scaleKey === "A") return false;
-    if (scaleKey === "B") return hintStage === "A_pos" || hintStage === "A_neg";
-    if (scaleKey === "C") return hintStage !== "done";
+    if (scaleKey === "B") return stages.isBefore("B_pos");
+    if (scaleKey === "C") return !stages.is("done");
     return false;
   }
 
-  // Returns true until the user's onboarding sequence has reached that pan's stage
-  function isSideDimmed(stageName) {
-    return STAGE_ORDER.indexOf(hintStage) < STAGE_ORDER.indexOf(stageName);
-  }
-
-  // Prominent Top Equation Readout with progressive dimming
   GardenJXG.createText(
     board,
     new Array(7.3, 8.85),
     () => {
-      const bDimmed = isScaleDimmed("B");
-      const cDimmed = isScaleDimmed("C");
       const dimCol = PALETTE.dimmed.primary || "#57534e";
-
       const bStr = valB < 0 ? "(" + valB + ")" : String(valB);
-      const bStyle = bDimmed ? 'style="color:' + dimCol + '"' : "";
-      const cStyle = cDimmed ? 'style="color:' + dimCol + '"' : "";
+      const bStyle = isScaleDimmed("B") ? 'style="color:' + dimCol + '"' : "";
+      const cStyle = isScaleDimmed("C") ? 'style="color:' + dimCol + '"' : "";
 
       return (
         valA +
@@ -74,34 +53,16 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     },
     "equation",
-    {
-      color: PALETTE.active.primary,
-    },
+    { color: PALETTE.active.primary },
   );
 
-  // Reset Button (top-right)
-  const resetBtn = GardenJXG.createText(
-    board,
-    new Array(14.0, 9.0),
-    "↺ Reset",
-    "control",
-    {
-      anchorX: "right",
-      color: PALETTE.active.subtext,
-    },
-  );
+  GardenJXG.createResetButton(board, PALETTE, new Array(14.0, 9.0), () => {
+    valA = 0;
+    valB = 0;
+    stages.reset();
+    updateScene();
+  });
 
-  if (resetBtn.rendNode) {
-    resetBtn.rendNode.style.cursor = "pointer";
-    GardenJXG.onTap(resetBtn.rendNode, () => {
-      valA = 0;
-      valB = 0;
-      hintStage = "A_pos";
-      updateScene();
-    });
-  }
-
-  // Helper: Balance scale assembly
   function createBalanceScale(
     cx,
     cy,
@@ -115,15 +76,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const hangerLen = 0.62;
     const init = getColors(false);
 
-    // Scale title
     const titleText = GardenJXG.createText(
       board,
       new Array(cx, cy + 1.48),
       labelFn,
       "title",
-      {
-        color: init.primary,
-      },
+      { color: init.primary },
     );
 
     const base = board.create(
@@ -284,7 +242,6 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  // Helper: Pool of weight blocks (initialized with stage-aware dimmed/active color)
   function createWeightPool(
     panPoint,
     maxCount,
@@ -296,7 +253,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const halfW = 0.16;
     const stepY = 0.24;
     const blocks = new Array();
-    const initTheme = getColors(isSideDimmed(stageName));
+    const initTheme = getColors(stages.isBefore(stageName));
     const initFill = ownerKey === "A" ? initTheme.a : initTheme.b;
 
     for (let i = 0; i < maxCount; i++) {
@@ -343,7 +300,6 @@ document.addEventListener("DOMContentLoaded", () => {
     return blocks;
   }
 
-  // Helper: Clickable / tappable hit-zone
   function createPanHitZone(
     stageName,
     panPoint,
@@ -354,7 +310,6 @@ document.addEventListener("DOMContentLoaded", () => {
   ) {
     const halfW = 0.85;
 
-    // +1 / -1 pan badge
     const badge = GardenJXG.createText(
       board,
       new Array(
@@ -406,9 +361,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (zone.rendNode) {
       GardenJXG.onTap(zone.rendNode, () => {
         onClick();
-        if (hintStage === stageName) {
-          hintStage = STAGE_ORDER[STAGE_ORDER.indexOf(stageName) + 1];
-        }
+        stages.advanceFrom(stageName);
         updateScene();
       });
       zone.rendNode.addEventListener("mouseenter", () => {
@@ -417,7 +370,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     return { zone, badge, stageName, ownerKey, canClick };
   }
-  // Build Scales
+
   const scaleA = createBalanceScale(
     3.6,
     6.1,
@@ -442,7 +395,7 @@ document.addEventListener("DOMContentLoaded", () => {
     () => Math.max(0, -valA) + Math.max(0, -valB),
     0.044,
   );
-  // Build Weight Pools
+
   const allWeights = new Array().concat(
     createWeightPool(scaleA.leftPan, 4, 0, "A", "A_pos", () =>
       Math.max(0, valA),
@@ -469,7 +422,6 @@ document.addEventListener("DOMContentLoaded", () => {
       Math.max(0, -valB),
     ),
   );
-  // Build Hit Zones
   const hitZones = new Array(
     createPanHitZone(
       "A_pos",
@@ -518,12 +470,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const accent =
       scaleKey === "A" ? theme.a : scaleKey === "B" ? theme.b : theme.c;
     const { parts } = scaleObj;
-    // Dim the negative pan tray & hanger until that side's stage is reached
     const negSideDimmed =
       scaleKey === "A"
-        ? isSideDimmed("A_neg")
+        ? stages.isBefore("A_neg")
         : scaleKey === "B"
-          ? isSideDimmed("B_neg")
+          ? stages.isBefore("B_neg")
           : dimmed;
     const rightSideTheme = getColors(negSideDimmed);
     parts.titleText.setAttribute({ color: accent });
@@ -548,9 +499,8 @@ document.addEventListener("DOMContentLoaded", () => {
       applyScaleStyle("A", scaleA);
       applyScaleStyle("B", scaleB);
       applyScaleStyle("C", scaleC);
-      // Style hit zones & toggle CSS pulse class
       hitZones.forEach(({ zone, badge, stageName, ownerKey, canClick }) => {
-        const dimmed = isSideDimmed(stageName);
+        const dimmed = stages.isBefore(stageName);
         const theme = getColors(dimmed);
         const accent = ownerKey === "A" ? theme.a : theme.b;
         badge.setAttribute({ color: accent });
@@ -565,17 +515,15 @@ document.addEventListener("DOMContentLoaded", () => {
           zone.rendNode.style.cursor = canClick() ? "pointer" : "not-allowed";
           zone.rendNode.classList.toggle(
             "jxg-clickable-basket",
-            hintStage === stageName,
+            stages.is(stageName),
           );
         }
       });
-      // Style weights (sync inline SVG fill/stroke before toggling visibility)
       allWeights.forEach(({ poly, ownerKey, stageName, getCount, index }) => {
-        const dimmed = isSideDimmed(stageName);
+        const dimmed = stages.isBefore(stageName);
         const theme = getColors(dimmed);
         const fill = ownerKey === "A" ? theme.a : theme.b;
         const show = index < getCount();
-
         if (poly.rendNode) {
           poly.rendNode.style.fill = fill;
           poly.rendNode.style.stroke = theme.primary;

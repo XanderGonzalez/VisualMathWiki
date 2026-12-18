@@ -12,30 +12,9 @@ document.addEventListener("DOMContentLoaded", () => {
     350,
   );
 
-  // Mobile touch precision & gesture lock
-  board.options.precision.touch = 28;
-  board.options.precision.touchMaxDist = 36;
-  container.style.touchAction = "none";
-
-  // Attach shared custom horizontal scrollbar
+  GardenJXG.enableTouch(board, container);
   GardenJXG.attachScrollbar(container, PALETTE);
-
-  const setGrabbing = (active) => {
-    GardenJXG.setGrabbing(active, container, board);
-  };
-
-  const getColors = (dimmed) => {
-    const t = dimmed ? PALETTE.dimmed : PALETTE.active;
-    return {
-      primary: t.primary || (dimmed ? "#57534e" : "#e8e6e3"),
-      subtext: t.subtext || (dimmed ? "#44403c" : "#9e9689"),
-      border: t.border || (dimmed ? "#2c2f31" : "#3a3e41"),
-      bg: PALETTE.active.bg || "#202324",
-      a: t.blue || (dimmed ? "#1e3a5f" : "#3391ff"),
-      b: t.amber || (dimmed ? "#4d3d22" : "#e5a93c"),
-      c: t.leafFill || (dimmed ? "#244738" : "#52b788"),
-    };
-  };
+  const getColors = GardenJXG.createColorGetter(PALETTE);
 
   // Bounds for draggable points on the grid
   const MIN_X = -6.5;
@@ -90,94 +69,46 @@ document.addEventListener("DOMContentLoaded", () => {
     return wrapParens ? "(" + full + ")" : full;
   }
 
-  function isStageDimmed(key) {
-    if (key === "A") return false;
-    if (key === "B") return hintStage === "A";
-    if (key === "C") return hintStage !== "done";
-    return false;
-  }
-
   // 1. Top Control Bar (y = 5.55): Snap Toggle Pill (Left) & Reset (Right)
-  const activeTabText = "#111315";
-  const inactiveTabText = PALETTE.active.primary;
-
-  const pillBg = board.create(
-    "polygon",
-    new Array(
-      new Array(-6.8, 5.88),
-      new Array(-3.2, 5.88),
-      new Array(-3.2, 5.22),
-      new Array(-6.8, 5.22),
-    ),
-    {
-      fillColor: PALETTE.active.border || "#3a3e41",
-      fillOpacity: 0.45,
-      borders: {
-        strokeColor: PALETTE.active.border || "#3a3e41",
-        strokeWidth: 1,
-        highlight: false,
-      },
-      vertices: { visible: false },
-      highlight: false,
-      fixed: true,
+  const modeToggle = GardenJXG.createModePill(board, PALETTE, {
+    x1: -6.8,
+    x2: -3.2,
+    y1: 5.22,
+    y2: 5.88,
+    leftLabel: "Snap ½",
+    rightLabel: "Free",
+    isLeftActive: () => snapToGrid,
+    onToggle: () => {
+      snapToGrid = !snapToGrid;
+      z1 = {
+        re: snapCoord(z1.re, MIN_X, MAX_X),
+        im: snapCoord(z1.im, MIN_Y, MAX_Y),
+      };
+      z2 = {
+        re: snapCoord(z2.re, -12, 12),
+        im: snapCoord(z2.im, -6, 6),
+      };
+      syncPoints();
+      updateScene();
     },
-  );
+  });
 
-  const modePill = board.create(
-    "polygon",
-    new Array(
-      new Array(() => (snapToGrid ? -6.74 : -5.0), 5.82),
-      new Array(() => (snapToGrid ? -5.0 : -3.26), 5.82),
-      new Array(() => (snapToGrid ? -5.0 : -3.26), 5.28),
-      new Array(() => (snapToGrid ? -6.74 : -5.0), 5.28),
-    ),
-    {
-      fillColor: PALETTE.active.blue,
-      fillOpacity: 1,
-      borders: { visible: false },
-      vertices: { visible: false },
-      highlight: false,
-      fixed: true,
-    },
-  );
-  if (modePill.rendNode) modePill.rendNode.style.pointerEvents = "none";
-
-  const snapLabel = GardenJXG.createText(
-    board,
-    new Array(-5.87, 5.55),
-    "Snap ½",
-    "control",
-    { color: activeTabText },
-  );
-  const freeLabel = GardenJXG.createText(
-    board,
-    new Array(-4.13, 5.55),
-    "Free",
-    "control",
-    { color: inactiveTabText },
-  );
-  if (snapLabel.rendNode) snapLabel.rendNode.style.pointerEvents = "none";
-  if (freeLabel.rendNode) freeLabel.rendNode.style.pointerEvents = "none";
-
-  const resetBtn = GardenJXG.createText(
-    board,
-    new Array(6.8, 5.55),
-    "↺ Reset",
-    "control",
-    {
-      anchorX: "right",
-      color: PALETTE.active.subtext,
-    },
-  );
+  GardenJXG.createResetButton(board, PALETTE, new Array(6.8, 5.55), () => {
+    z1 = { re: 2, im: 1 };
+    z2 = { re: -1, im: 2 };
+    hintStage = "A";
+    syncPoints();
+    updateScene();
+  });
 
   // 2. Centered Complex Equation Readout (y = 4.55) — color-matched to vectors
   GardenJXG.createText(
     board,
     new Array(0, 4.55),
     () => {
-      const themeA = getColors(isStageDimmed("A"));
-      const themeB = getColors(isStageDimmed("B"));
-      const themeC = getColors(isStageDimmed("C"));
+      const themeA = getColors(GardenJXG.isStageDimmed(hintStage, "A"));
+      const themeB = getColors(GardenJXG.isStageDimmed(hintStage, "B"));
+      const themeC = getColors(GardenJXG.isStageDimmed(hintStage, "C"));
 
       const s1 = formatComplex(z1.re, z1.im, true);
       const s2 = formatComplex(z2.re, z2.im, true);
@@ -302,53 +233,39 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // 4. Draggable Head of z1 and Draggable Head of z2 (= z1 + z2)
-  const ptZ1 = board.create("point", new Array(z1.re, z1.im), {
-    size: 6.5,
-    fillColor: PALETTE.active.blue,
-    strokeColor: PALETTE.active.primary,
-    strokeWidth: 1.5,
-    withLabel: false,
-    highlight: false,
-    showInfobox: false,
-    layer: 9,
-  });
-
-  const haloZ1 = board.create("point", new Array(z1.re, z1.im), {
-    size: 22,
-    fillColor: PALETTE.active.blue,
-    fillOpacity: 0,
-    strokeOpacity: 0,
-    withLabel: false,
-    highlight: false,
-    showInfobox: false,
-    layer: 10,
-  });
-
-  const ptTip = board.create("point", new Array(z1.re + z2.re, z1.im + z2.im), {
-    size: 6.5,
-    fillColor: PALETTE.active.amber,
-    strokeColor: PALETTE.active.primary,
-    strokeWidth: 1.5,
-    withLabel: false,
-    highlight: false,
-    showInfobox: false,
-    layer: 9,
-  });
-
-  const haloTip = board.create(
-    "point",
-    new Array(z1.re + z2.re, z1.im + z2.im),
-    {
-      size: 22,
-      fillColor: PALETTE.active.amber,
-      fillOpacity: 0,
-      strokeOpacity: 0,
-      withLabel: false,
-      highlight: false,
-      showInfobox: false,
-      layer: 10,
+  const dragZ1 = GardenJXG.createDragHandle(board, container, PALETTE, {
+    coords: new Array(z1.re, z1.im),
+    color: PALETTE.active.blue,
+    onDrag() {
+      z1 = {
+        re: snapCoord(this.X(), MIN_X, MAX_X),
+        im: snapCoord(this.Y(), MIN_Y, MAX_Y),
+      };
+      syncPoints();
+      if (hintStage === "A") {
+        hintStage = "B";
+        updateScene();
+      }
     },
-  );
+  });
+
+  const dragTip = GardenJXG.createDragHandle(board, container, PALETTE, {
+    coords: new Array(z1.re + z2.re, z1.im + z2.im),
+    color: PALETTE.active.amber,
+    onDrag() {
+      const tipRe = snapCoord(this.X(), MIN_X, MAX_X);
+      const tipIm = snapCoord(this.Y(), MIN_Y, MAX_Y);
+      z2 = {
+        re: Math.round((tipRe - z1.re) * 10) / 10,
+        im: Math.round((tipIm - z1.im) * 10) / 10,
+      };
+      dragTip.setPos(new Array(z1.re + z2.re, z1.im + z2.im));
+      if (hintStage === "B") {
+        hintStage = "done";
+        updateScene();
+      }
+    },
+  });
 
   // 5. Tip-to-Tail Vectors
   const vecZ1 = board.create(
@@ -407,6 +324,7 @@ document.addEventListener("DOMContentLoaded", () => {
       fixed: true,
     },
   );
+
   // Live Complex Value Labels
   const labelZ1 = GardenJXG.createText(
     board,
@@ -421,6 +339,7 @@ document.addEventListener("DOMContentLoaded", () => {
       color: PALETTE.active.blue,
     },
   );
+
   const labelZ2 = GardenJXG.createText(
     board,
     new Array(
@@ -434,6 +353,7 @@ document.addEventListener("DOMContentLoaded", () => {
       color: PALETTE.active.amber,
     },
   );
+
   const labelSum = GardenJXG.createText(
     board,
     new Array(
@@ -447,129 +367,27 @@ document.addEventListener("DOMContentLoaded", () => {
       color: PALETTE.active.leafFill,
     },
   );
+
   new Array(labelZ1, labelZ2, labelSum).forEach((lbl) => {
     if (lbl.rendNode) lbl.rendNode.style.pointerEvents = "none";
   });
-  // 6. Cursor Handlers & Drag Synchronization
-  new Array(ptZ1, haloZ1, ptTip, haloTip).forEach((el) => {
-    if (!el) return;
-    if (el.rendNode) el.rendNode.style.cursor = "grab";
-    el.on("over", () => {
-      if (!document.documentElement.classList.contains("jxg-is-grabbing")) {
-        container.style.cursor = "grab";
-      }
-    });
-    el.on("out", () => {
-      if (!document.documentElement.classList.contains("jxg-is-grabbing")) {
-        container.style.cursor = "default";
-      }
-    });
-    el.on("down", () => setGrabbing(true));
-    el.on("drag", () => setGrabbing(true));
-    el.on("up", () => setGrabbing(false));
-  });
-  board.on("up", () => setGrabbing(false));
-  window.addEventListener("pointerup", () => setGrabbing(false));
-  window.addEventListener("mouseup", () => setGrabbing(false));
-  window.addEventListener("pointercancel", () => setGrabbing(false));
+
   function syncPoints() {
-    ptZ1.setPosition(JXG.COORDS_BY_USER, new Array(z1.re, z1.im));
-    haloZ1.setPosition(JXG.COORDS_BY_USER, new Array(z1.re, z1.im));
-    ptTip.setPosition(
-      JXG.COORDS_BY_USER,
-      new Array(z1.re + z2.re, z1.im + z2.im),
-    );
-    haloTip.setPosition(
-      JXG.COORDS_BY_USER,
-      new Array(z1.re + z2.re, z1.im + z2.im),
-    );
+    dragZ1.setPos(new Array(z1.re, z1.im));
+    dragTip.setPos(new Array(z1.re + z2.re, z1.im + z2.im));
     board.update();
   }
-  function onDragZ1() {
-    const nextRe = snapCoord(this.X(), MIN_X, MAX_X);
-    const nextIm = snapCoord(this.Y(), MIN_Y, MAX_Y);
-    z1 = { re: nextRe, im: nextIm };
-    syncPoints();
-    if (hintStage === "A") {
-      hintStage = "B";
-      updateScene();
-    }
-  }
-  function onDragTip() {
-    const tipRe = snapCoord(this.X(), MIN_X, MAX_X);
-    const tipIm = snapCoord(this.Y(), MIN_Y, MAX_Y);
-    z2 = {
-      re: Math.round((tipRe - z1.re) * 10) / 10,
-      im: Math.round((tipIm - z1.im) * 10) / 10,
-    };
-    ptTip.setPosition(
-      JXG.COORDS_BY_USER,
-      new Array(z1.re + z2.re, z1.im + z2.im),
-    );
-    haloTip.setPosition(
-      JXG.COORDS_BY_USER,
-      new Array(z1.re + z2.re, z1.im + z2.im),
-    );
-    if (hintStage === "B") {
-      hintStage = "done";
-      updateScene();
-    }
-  }
-  ptZ1.on("drag", onDragZ1);
-  haloZ1.on("drag", onDragZ1);
-  ptTip.on("drag", onDragTip);
-  haloTip.on("drag", onDragTip);
-  if (pillBg.rendNode) {
-    pillBg.rendNode.style.cursor = "pointer";
-    GardenJXG.onTap(pillBg.rendNode, () => {
-      snapToGrid = !snapToGrid;
-      z1 = {
-        re: snapCoord(z1.re, MIN_X, MAX_X),
-        im: snapCoord(z1.im, MIN_Y, MAX_Y),
-      };
-      z2 = {
-        re: snapCoord(z2.re, -12, 12),
-        im: snapCoord(z2.im, -6, 6),
-      };
-      syncPoints();
-      updateScene();
-    });
-  }
-  if (resetBtn.rendNode) {
-    resetBtn.rendNode.style.cursor = "pointer";
-    GardenJXG.onTap(resetBtn.rendNode, () => {
-      z1 = { re: 2, im: 1 };
-      z2 = { re: -1, im: 2 };
-      hintStage = "A";
-      syncPoints();
-      updateScene();
-    });
-  }
-  // 7. Theme & Progressive Dimming Sync
+
+  // 6. Theme & Progressive Dimming Sync
   function updateScene() {
     try {
       board.suspendUpdate();
-      const pillCol = snapToGrid
-        ? PALETTE.active.blue
-        : PALETTE.active.leafFill;
-      modePill.setAttribute({
-        fillColor: pillCol,
-        fillOpacity: 1,
-      });
-      if (modePill.rendNode) {
-        modePill.rendNode.style.fill = pillCol;
-      }
-      snapLabel.setAttribute({
-        color: snapToGrid ? activeTabText : inactiveTabText,
-      });
-      freeLabel.setAttribute({
-        color: !snapToGrid ? activeTabText : inactiveTabText,
-      });
-      const themeA = getColors(isStageDimmed("A"));
-      const themeB = getColors(isStageDimmed("B"));
-      const themeC = getColors(isStageDimmed("C"));
-      ptZ1.setAttribute({ fillColor: themeA.a, strokeColor: themeA.primary });
-      ptTip.setAttribute({
+      modeToggle.update();
+      const themeA = getColors(GardenJXG.isStageDimmed(hintStage, "A"));
+      const themeB = getColors(GardenJXG.isStageDimmed(hintStage, "B"));
+      const themeC = getColors(GardenJXG.isStageDimmed(hintStage, "C"));
+      dragZ1.setStyle({ fillColor: themeA.a, strokeColor: themeA.primary });
+      dragTip.setStyle({
         fillColor: hintStage === "done" ? themeC.c : themeB.b,
         strokeColor: themeB.primary,
       });
@@ -579,26 +397,8 @@ document.addEventListener("DOMContentLoaded", () => {
       labelZ1.setAttribute({ color: themeA.a });
       labelZ2.setAttribute({ color: themeB.b });
       labelSum.setAttribute({ color: themeC.c });
-      if (ptZ1.rendNode) {
-        ptZ1.rendNode.style.cursor = "grab";
-        ptZ1.rendNode.classList.toggle(
-          "jxg-clickable-basket",
-          hintStage === "A",
-        );
-      }
-      if (haloZ1.rendNode) {
-        haloZ1.rendNode.style.cursor = "grab";
-      }
-      if (ptTip.rendNode) {
-        ptTip.rendNode.style.cursor = "grab";
-        ptTip.rendNode.classList.toggle(
-          "jxg-clickable-basket",
-          hintStage === "B",
-        );
-      }
-      if (haloTip.rendNode) {
-        haloTip.rendNode.style.cursor = "grab";
-      }
+      dragZ1.setPulse(hintStage === "A");
+      dragTip.setPulse(hintStage === "B");
     } finally {
       board.unsuspendUpdate();
       board.fullUpdate();
