@@ -157,6 +157,7 @@ window.GardenJXG = (() => {
         axis: false,
         showNavigation: false,
         showCopyright: false,
+        keepAspectRatio: false,
         pan: { enabled: false },
         zoom: { enabled: false },
         ...extraOptions,
@@ -164,6 +165,13 @@ window.GardenJXG = (() => {
 
       if (width && height) {
         board.resizeContainer(width, height);
+        const container = document.getElementById(containerId);
+        if (container) {
+          container.style.width = width + "px";
+          container.style.height = height + "px";
+          container.style.minWidth = width + "px";
+          container.style.minHeight = height + "px";
+        }
       }
       return board;
     },
@@ -388,17 +396,30 @@ window.GardenJXG = (() => {
       if (getComputedStyle(container).position === "static") {
         container.style.position = "relative";
       }
-      const bbox = board.getBoundingBox();
-      const leftPct = ((bx - bbox[0]) / (bbox[2] - bbox[0])) * 100;
-      const topPct = ((bbox[1] - by) / (bbox[1] - bbox[3])) * 100;
-      Object.assign(el.style, {
-        position: "absolute",
-        left: leftPct + "%",
-        top: topPct + "%",
-        transform: "translate(-50%, -50%)",
-        zIndex: "20",
-        boxSizing: "border-box",
-      });
+      const syncPosition = () => {
+        const coords = new JXG.Coords(
+          JXG.COORDS_BY_USER,
+          new Array(bx, by),
+          board,
+        );
+        const px = coords.scrCoords[1];
+        const py = coords.scrCoords[2];
+        Object.assign(el.style, {
+          position: "absolute",
+          left: px + "px",
+          top: py + "px",
+          transform: "translate(-50%, -50%)",
+          zIndex: "20",
+          boxSizing: "border-box",
+          margin: "0",
+        });
+      };
+      syncPosition();
+      board.on("update", syncPosition);
+      window.addEventListener("resize", syncPosition);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", syncPosition);
+      }
     },
     createNumberStepper(PALETTE, opts) {
       const { initialRaw = "0", ariaLabel = "Value", onValueChange } = opts;
@@ -425,6 +446,7 @@ window.GardenJXG = (() => {
       });
       const input = document.createElement("input");
       input.type = "number";
+      input.inputMode = "decimal";
       input.step = "any";
       input.value = initialRaw;
       input.setAttribute("aria-label", ariaLabel);
