@@ -151,6 +151,7 @@ window.GardenJXG = (() => {
       JXG.Options.text.fontFamily = this.FONT_FAMILY;
       JXG.Options.text.useMathJax = false;
       JXG.Options.text.highlight = false;
+      JXG.Options.point.fixed = true;
 
       const board = JXG.JSXGraph.initBoard(containerId, {
         boundingbox,
@@ -173,6 +174,18 @@ window.GardenJXG = (() => {
           container.style.minWidth = width + "px";
           container.style.minHeight = height + "px";
           container.style.flexShrink = "0";
+
+          const scrollWrapper =
+            container.closest(".jxg-scroll-wrapper") || container.parentElement;
+          if (scrollWrapper) {
+            scrollWrapper.addEventListener(
+              "scroll",
+              () => {
+                board.cPos = null;
+              },
+              { passive: true },
+            );
+          }
         }
         const svgRoot = board.renderer && board.renderer.svgRoot;
         if (svgRoot) {
@@ -332,6 +345,7 @@ window.GardenJXG = (() => {
         withLabel: false,
         highlight: false,
         showInfobox: false,
+        fixed: false,
         layer: 9,
       });
 
@@ -343,6 +357,7 @@ window.GardenJXG = (() => {
         withLabel: false,
         highlight: false,
         showInfobox: false,
+        fixed: false,
         layer: 10,
       });
 

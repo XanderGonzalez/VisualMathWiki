@@ -244,18 +244,22 @@ document.addEventListener("DOMContentLoaded", () => {
     { fontSize: 22, color: initColors.c },
   );
 
+  const arrowOpts = (strokeColor, strokeWidth = 2.6) => ({
+    strokeColor,
+    strokeWidth,
+    highlight: false,
+    fixed: true,
+    point1: { fixed: true, visible: false },
+    point2: { fixed: true, visible: false },
+  });
+
   const arrowA = board.create(
     "arrow",
     new Array(
       new Array(X_IN + 1.56, Y_A - 0.15),
       new Array(X_OP - 2.16, Y_OP + 0.35),
     ),
-    {
-      strokeColor: initColors.a,
-      strokeWidth: 2.6,
-      highlight: false,
-      fixed: true,
-    },
+    arrowOpts(initColors.a, 2.6),
   );
 
   const arrowB = board.create(
@@ -264,23 +268,13 @@ document.addEventListener("DOMContentLoaded", () => {
       new Array(X_IN + 1.56, Y_B + 0.15),
       new Array(X_OP - 2.16, Y_OP - 0.35),
     ),
-    {
-      strokeColor: initColors.b,
-      strokeWidth: 2.6,
-      highlight: false,
-      fixed: true,
-    },
+    arrowOpts(initColors.b, 2.6),
   );
 
   const arrowOut = board.create(
     "arrow",
     new Array(new Array(X_OP + 2.16, Y_OP), new Array(X_OUT - 1.56, Y_OUT)),
-    {
-      strokeColor: initColors.c,
-      strokeWidth: 2.8,
-      highlight: false,
-      fixed: true,
-    },
+    arrowOpts(initColors.c, 2.8),
   );
 
   // 3. Overlaid Interactive HTML Number Steppers & Operator Dropdown
