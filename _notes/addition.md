@@ -33,4 +33,4 @@ Addition with [[complex numbers]] is visualized below:
 </div>
 <script src="{{ '/assets/js/complex-addition.js' | relative_url }}" defer></script>
 
-Addition over a sequence is summation.
+Addition over a [[sequence]] is [[summation]].
