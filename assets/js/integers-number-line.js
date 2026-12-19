@@ -18,13 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
     new Array(0, Y_MAX, X_MAX, 0),
   );
 
-  container.style.touchAction = "pan-x pan-y";
-  const scrollWrapper = container.closest(".jxg-scroll-wrapper");
-  if (scrollWrapper) {
-    scrollWrapper.style.overflowX = "auto";
-    scrollWrapper.style.webkitOverflowScrolling = "touch";
-    scrollWrapper.style.scrollbarWidth = "auto";
-  }
+  GardenJXG.enableNativeScroll(containerId);
 
   const getColors = GardenJXG.createColorGetter(PALETTE);
   const activeColors = getColors(false);

@@ -259,6 +259,36 @@ window.GardenJXG = (() => {
       if (container) container.style.touchAction = "none";
     },
 
+    enableNativeScroll(containerId) {
+      const container =
+        typeof containerId === "string"
+          ? document.getElementById(containerId)
+          : containerId;
+      if (!container || !container.id) return;
+
+      const styleId = "jxg-native-scroll-" + container.id;
+      if (!document.getElementById(styleId)) {
+        const styleTag = document.createElement("style");
+        styleTag.id = styleId;
+        styleTag.textContent =
+          "#" +
+          container.id +
+          ", #" +
+          container.id +
+          " * {" +
+          "  touch-action: pan-x pan-y !important;" +
+          "}";
+        document.head.appendChild(styleTag);
+      }
+
+      const scrollWrapper = container.closest(".jxg-scroll-wrapper");
+      if (scrollWrapper) {
+        scrollWrapper.style.overflowX = "auto";
+        scrollWrapper.style.webkitOverflowScrolling = "touch";
+        scrollWrapper.style.scrollbarWidth = "auto";
+      }
+    },
+
     createText(board, coords, content, role = "title", overrides = {}) {
       const preset = this.FONTS[role] || {};
       return board.create(
