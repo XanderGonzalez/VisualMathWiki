@@ -1,5 +1,11 @@
 ---
 title: Natural numbers
+jsxgraph: true
 ---
 
 The **natural numbers** are $0, 1, 2, 3, 4,$ etc. $0$ is sometimes excluded. The answer to "how many" is usually a natural number. Counting how many apples are in a basket gives a natural number:
+
+<div class="jxg-scroll-wrapper">
+  <div id="single-apple-basket"></div>
+</div>
+<script src="{{ '/assets/js/single-apple-basket.js' | relative_url }}" defer></script>
