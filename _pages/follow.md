@@ -4,13 +4,13 @@ title: Follow
 permalink: /follow
 ---
 
-<div class="carrd-about">
-  <h1 class="carrd-name">Follow Us</h1>
-  <p class="carrd-bio">
+<div class="follow-about">
+  <h1 class="follow-name">Follow Us</h1>
+  <p class="follow-bio">
     Get more of the math that you can see.
   </p>
 
-  <ul class="carrd-links">
+  <ul class="follow-links">
     <li>
       <a href="https://youtube.com/@VisualMathWiki" target="_blank" rel="noopener noreferrer">
         <img src="{{ '/assets/img/social-media/youtube.svg' | relative_url }}" alt="" aria-hidden="true">
