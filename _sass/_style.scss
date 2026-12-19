@@ -441,3 +441,11 @@ code {
     display: none !important;
   }
 }
+
+.jxg-short {
+  width: 520px;
+  height: 150px;
+  min-width: 520px;
+  min-height: 150px;
+  flex-shrink: 0;
+}

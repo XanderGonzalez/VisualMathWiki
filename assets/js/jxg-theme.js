@@ -245,6 +245,14 @@ window.GardenJXG = (() => {
       return board;
     },
 
+    createShortBoard(
+      containerId,
+      boundingbox = new Array(0, 4.2, 14.6, 0),
+      extraOptions = {},
+    ) {
+      return this.createBoard(containerId, boundingbox, 520, 150, extraOptions);
+    },
+
     enableTouch(board, container) {
       board.options.precision.touch = 28;
       board.options.precision.touchMaxDist = 36;

@@ -1,5 +1,11 @@
 ---
 Title: Integers
+jsxgraph: true
 ---
 
 The **integers** are whole numbers like $-2, -1, 0, 1, 2,$ etc. Integers are the union of the [[natural numbers]] (including $0$) and their [[additive inverse]]. Integers are visualized on a number line:
+
+<div class="jxg-scroll-wrapper">
+  <div id="integers-number-line" class="jxg-short"></div>
+</div>
+<script src="{{ '/assets/js/integers-number-line.js' | relative_url }}" defer></script>
