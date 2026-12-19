@@ -22,8 +22,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   GardenJXG.enableNativeScroll(containerId);
   const getColors = GardenJXG.createColorGetter(PALETTE);
-
-  const getColors = GardenJXG.createColorGetter(PALETTE);
   const activeColors = getColors(false);
   const dimmedColors = getColors(true);
 
