@@ -5,11 +5,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!container || typeof JXG === "undefined" || !window.GardenJXG) return;
 
   const PALETTE = GardenJXG.getPalette(container);
-  const board = GardenJXG.createBoard(
+  const board = GardenJXG.createThinBoard(
     containerId,
-    new Array(0, 8.2, 14.6, 0),
-    520,
-    292,
+    new Array(0, 8.2, 8.4, 0),
   );
 
   GardenJXG.enableNativeScroll(containerId);
@@ -19,9 +17,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const stages = GardenJXG.createStageTracker(new Array("tap", "done"));
 
   const basketCfg = {
-    x: 7.3,
-    y: 1.55,
-    width: 4.5,
+    x: 4.2,
+    y: 1.35,
+    width: 4.4,
     height: 3.1,
   };
 
@@ -33,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 1. Count Readout Above the Basket & Reset Button
   const countReadout = GardenJXG.createText(
     board,
-    new Array(basketCfg.x, 6.45),
+    new Array(basketCfg.x, 6.25),
     () => String(count),
     "equation",
     {
@@ -44,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const captionText = GardenJXG.createText(
     board,
-    new Array(basketCfg.x, 5.45),
+    new Array(basketCfg.x, 5.25),
     () => (count === 1 ? "1 apple" : count + " apples"),
     "caption",
     {
@@ -53,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   );
 
-  GardenJXG.createResetButton(board, PALETTE, new Array(14.1, 7.55), () => {
+  GardenJXG.createResetButton(board, PALETTE, new Array(7.9, 7.55), () => {
     count = 2;
     stages.reset();
     updateScene();

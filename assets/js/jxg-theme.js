@@ -253,6 +253,29 @@ window.GardenJXG = (() => {
       return this.createBoard(containerId, boundingbox, 520, 150, extraOptions);
     },
 
+    createThinBoard(
+      containerId,
+      boundingbox = new Array(0, 8.2, 8.4, 0),
+      extraOptions = {},
+    ) {
+      const board = this.createBoard(
+        containerId,
+        boundingbox,
+        300,
+        292,
+        extraOptions,
+      );
+      const container = document.getElementById(containerId);
+      const wrapper = container && container.closest(".jxg-scroll-wrapper");
+      if (wrapper) {
+        wrapper.style.width = "fit-content";
+        wrapper.style.maxWidth = "100%";
+        wrapper.style.marginLeft = "auto";
+        wrapper.style.marginRight = "auto";
+      }
+      return board;
+    },
+
     enableTouch(board, container) {
       board.options.precision.touch = 28;
       board.options.precision.touchMaxDist = 36;

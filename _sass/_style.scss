@@ -449,3 +449,30 @@ code {
   min-height: 150px;
   flex-shrink: 0;
 }
+
+.jxg-thin {
+  width: 300px;
+  height: 292px;
+  min-width: 300px;
+  min-height: 292px;
+  margin-left: auto;
+  margin-right: auto;
+  flex-shrink: 0;
+}
+
+.jxg-scroll-wrapper:has(.jxg-thin) {
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.jxgbox.jxg-thin {
+  width: 300px !important;
+  height: 292px !important;
+  min-width: 300px !important;
+  min-height: 292px !important;
+  margin-left: auto;
+  margin-right: auto;
+  flex-shrink: 0;
+}
