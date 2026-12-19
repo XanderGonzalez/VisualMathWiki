@@ -16,7 +16,9 @@ window.GardenJXG = (() => {
       ? document.timeline.currentTime
       : performance.now();
 
-    for (const [el, cfg] of pulseTargets.entries()) {
+    for (const entry of pulseTargets.entries()) {
+      const el = entry.at(0);
+      const cfg = entry.at(1);
       if (el.rendNode && el.rendNode.isConnected) {
         const wave = getEaseInOutPulse(now, cfg.offset);
         const opacity = cfg.min + wave * (cfg.max - cfg.min);
@@ -59,6 +61,10 @@ window.GardenJXG = (() => {
             appleStroke: "#9e2a2b",
             leafFill: "#52b788",
             leafStroke: "#2d6a4f",
+            purple: "#a78bfa",
+            teal: "#2dd4bf",
+            pink: "#f472b6",
+            coral: "#fb923c",
           },
           dimmed: {
             primary: "#57534e",
@@ -69,6 +75,10 @@ window.GardenJXG = (() => {
             appleStroke: "#3b1a1a",
             leafFill: "#294d3c",
             leafStroke: "#1b3328",
+            purple: "#3d335c",
+            teal: "#1b4440",
+            pink: "#542a41",
+            coral: "#57341a",
           },
         }
       );
@@ -82,9 +92,14 @@ window.GardenJXG = (() => {
           subtext: t.subtext || (dimmed ? "#44403c" : "#9e9689"),
           border: t.border || (dimmed ? "#2c2f31" : "#3a3e41"),
           bg: PALETTE.active.bg || "#202324",
-          a: t.blue || (dimmed ? "#1e3a5f" : "#3391ff"),
+          a: t.blue || (dimmed ? "#233852" : "#3391ff"),
           b: t.amber || (dimmed ? "#4d3d22" : "#e5a93c"),
-          c: t.leafFill || (dimmed ? "#244738" : "#52b788"),
+          c: t.leafFill || (dimmed ? "#294d3c" : "#52b788"),
+          red: t.appleFill || (dimmed ? "#5c2b2b" : "#e05252"),
+          purple: t.purple || (dimmed ? "#3d335c" : "#a78bfa"),
+          teal: t.teal || (dimmed ? "#1b4440" : "#2dd4bf"),
+          pink: t.pink || (dimmed ? "#542a41" : "#f472b6"),
+          coral: t.coral || (dimmed ? "#57341a" : "#fb923c"),
         };
       };
     },
@@ -99,7 +114,7 @@ window.GardenJXG = (() => {
     },
 
     createStageTracker(stages) {
-      let current = stages[0];
+      let current = stages.at(0);
       return {
         get current() {
           return current;
@@ -113,11 +128,11 @@ window.GardenJXG = (() => {
         advanceFrom(stage) {
           if (current === stage) {
             const nextIdx = stages.indexOf(stage) + 1;
-            if (nextIdx < stages.length) current = stages[nextIdx];
+            if (nextIdx < stages.length) current = stages.at(nextIdx);
           }
         },
         reset() {
-          current = stages[0];
+          current = stages.at(0);
         },
       };
     },
@@ -148,10 +163,40 @@ window.GardenJXG = (() => {
     },
 
     createBoard(containerId, boundingbox, width, height, extraOptions = {}) {
+      if (!document.getElementById("jxg-no-focus-outline")) {
+        const styleTag = document.createElement("style");
+        styleTag.id = "jxg-no-focus-outline";
+        styleTag.textContent =
+          ".jxgbox, .jxgbox *, .jxgbox *:focus, .jxgbox *:focus-visible, .jxgbox *:focus-within, .jxgbox *:active {" +
+          "  outline: 0 none transparent !important;" +
+          "  outline-offset: 0 !important;" +
+          "  box-shadow: none !important;" +
+          "  -webkit-tap-highlight-color: transparent !important;" +
+          "}" +
+          ".jxgbox, .jxgbox text, .jxgbox .JXGtext, .jxgbox .JXGtext * {" +
+          "  user-select: none !important;" +
+          "  -webkit-user-select: none !important;" +
+          "  -moz-user-select: none !important;" +
+          "}" +
+          ".jxgbox ::selection, .jxgbox *::selection {" +
+          "  background: transparent !important;" +
+          "}";
+        document.head.appendChild(styleTag);
+      }
+
       JXG.Options.text.fontFamily = this.FONT_FAMILY;
       JXG.Options.text.useMathJax = false;
       JXG.Options.text.highlight = false;
       JXG.Options.point.fixed = true;
+
+      const container = document.getElementById(containerId);
+      if (container && width && height) {
+        container.style.width = width + "px";
+        container.style.height = height + "px";
+        container.style.minWidth = width + "px";
+        container.style.minHeight = height + "px";
+        container.style.flexShrink = "0";
+      }
 
       const board = JXG.JSXGraph.initBoard(containerId, {
         boundingbox,
@@ -159,22 +204,25 @@ window.GardenJXG = (() => {
         showNavigation: false,
         showCopyright: false,
         keepAspectRatio: false,
+        keyboard: { enabled: false },
         resize: { enabled: false },
         pan: { enabled: false },
         zoom: { enabled: false },
         ...extraOptions,
       });
 
-      if (width && height) {
-        board.resizeContainer(width, height, true, true);
-        const container = document.getElementById(containerId);
-        if (container) {
-          container.style.width = width + "px";
-          container.style.height = height + "px";
-          container.style.minWidth = width + "px";
-          container.style.minHeight = height + "px";
-          container.style.flexShrink = "0";
+      if (container) {
+        container.removeAttribute("tabindex");
+      }
+      if (board.renderer && board.renderer.svgRoot) {
+        board.renderer.svgRoot.removeAttribute("tabindex");
+      }
 
+      if (width && height) {
+        board.resizeContainer(width, height);
+        board.setBoundingBox(boundingbox, false);
+
+        if (container) {
           const scrollWrapper =
             container.closest(".jxg-scroll-wrapper") || container.parentElement;
           if (scrollWrapper) {
@@ -205,14 +253,19 @@ window.GardenJXG = (() => {
 
     createText(board, coords, content, role = "title", overrides = {}) {
       const preset = this.FONTS[role] || {};
-      return board.create("text", new Array(coords[0], coords[1], content), {
-        anchorX: "middle",
-        fixed: true,
-        highlight: false,
-        ...preset,
-        ...overrides,
-        cssStyle: `${preset.cssStyle || ""} ${overrides.cssStyle || ""}`.trim(),
-      });
+      return board.create(
+        "text",
+        new Array(coords.at(0), coords.at(1), content),
+        {
+          anchorX: "middle",
+          fixed: true,
+          highlight: false,
+          ...preset,
+          ...overrides,
+          cssStyle:
+            `${preset.cssStyle || ""} ${overrides.cssStyle || ""}`.trim(),
+        },
+      );
     },
 
     createModePill(board, PALETTE, opts) {
@@ -336,7 +389,6 @@ window.GardenJXG = (() => {
         color = PALETTE.active.blue,
         onDrag,
       } = opts;
-
       const handle = board.create(type, coords, {
         size,
         fillColor: color,
@@ -348,7 +400,6 @@ window.GardenJXG = (() => {
         fixed: false,
         layer: 9,
       });
-
       const halo = board.create(type, coords, {
         size: haloSize,
         fillColor: color,
@@ -360,11 +411,9 @@ window.GardenJXG = (() => {
         fixed: false,
         layer: 10,
       });
-
       const setGrabbing = (active) => {
         this.setGrabbing(active, container, board);
       };
-
       new Array(handle, halo).forEach((el) => {
         if (!el) return;
         if (el.rendNode) el.rendNode.style.cursor = "grab";
@@ -425,8 +474,8 @@ window.GardenJXG = (() => {
           new Array(bx, by),
           board,
         );
-        const px = coords.scrCoords[1];
-        const py = coords.scrCoords[2];
+        const px = coords.scrCoords.at(1);
+        const py = coords.scrCoords.at(2);
         Object.assign(el.style, {
           position: "absolute",
           left: px + "px",
