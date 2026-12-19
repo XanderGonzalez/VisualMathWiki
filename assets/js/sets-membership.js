@@ -20,7 +20,9 @@ document.addEventListener("DOMContentLoaded", () => {
     H,
   );
 
-  GardenJXG.enableTouch(board, container);
+  GardenJXG.enableNativeScroll(containerId);
+  const getColors = GardenJXG.createColorGetter(PALETTE);
+
   const getColors = GardenJXG.createColorGetter(PALETTE);
   const activeColors = getColors(false);
   const dimmedColors = getColors(true);
