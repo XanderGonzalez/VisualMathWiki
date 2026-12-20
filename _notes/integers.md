@@ -3,7 +3,7 @@ Title: Integers
 jsxgraph: true
 ---
 
-**Integers** are whole numbers like $-2, -1, 0, 1, 2,$ etc. Integers are the [[union]] of the [[natural numbers]] (including $0$) and their [[additive inverse]], the [[negative numbers|negative]] integers. Integers are visualized on a number line:
+**Integers** ($\mathbb{Z}$) are whole numbers like $-2, -1, 0, 1, 2,$ etc. Integers are the [[union]] of the [[natural numbers]] (including $0$) and their [[additive inverse]], the [[negative numbers|negative]] integers. Integers are visualized on a number line:
 
 <div class="jxg-scroll-wrapper">
   <div id="integers-number-line" class="jxg-short"></div>
