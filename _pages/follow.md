@@ -7,7 +7,7 @@ permalink: /follow
 <div class="follow-about">
   <h1 class="follow-name">Follow Us</h1>
   <p class="follow-bio">
-    Get more of the math that you can see.
+    Get more math you can see.
   </p>
 
   <ul class="follow-links">
