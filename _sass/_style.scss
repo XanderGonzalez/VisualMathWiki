@@ -553,3 +553,91 @@ code {
   display: block;
 }
 
+.jxg-scroll-wrapper.jxg-mod10 {
+  max-width: 382px;
+  margin-left: auto;
+  margin-right: auto;
+
+  .jxg-embed {
+    width: 380px;
+    height: 350px;
+  }
+}
+
+#mod10-functions {
+  .mod10-top-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .mod10-eq-prefix {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    user-select: none;
+  }
+
+  select.mod10-op-select {
+    width: 48px;
+    height: 32px;
+    padding: 0 4px;
+    border-radius: 6px;
+    background-color: #202324 !important;
+    color: #e8e6e3 !important;
+    border: 1px solid #3a3e41 !important;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer !important;
+  }
+
+  input.mod10-operand-input {
+    width: 54px;
+    height: 32px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background-color: #202324 !important;
+    color: #e8e6e3 !important;
+    caret-color: #e8e6e3;
+    border: 1px solid #3a3e41 !important;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    cursor: text !important;
+  }
+
+  div.mod10-apply-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 58px !important;
+    height: 32px !important;
+    border-radius: 6px !important;
+    background-color: #3391ff !important;
+    border: 1px solid #3391ff !important;
+    color: #111315 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    opacity: 1 !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    transition: opacity 0.12s ease, background-color 0.12s ease !important;
+
+    &[data-disabled="true"],
+    &[data-disabled="true"]:hover,
+    &[data-disabled="true"]:active {
+      background-color: #233852 !important;
+      border-color: #3a3e41 !important;
+      color: #9e9689 !important;
+      opacity: 0.35 !important;
+      cursor: not-allowed !important;
+    }
+  }
+}

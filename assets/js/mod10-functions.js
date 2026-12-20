@@ -48,53 +48,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const colors = getColors(false);
   const boardBg = PALETTE.active.pageBg || "#181a1b";
 
-  const oldStyle = document.getElementById("mod10-controls-style");
-  if (oldStyle) oldStyle.remove();
-
-  const styleTag = document.createElement("style");
-  styleTag.id = "mod10-controls-style";
-  styleTag.textContent =
-    "#mod10-functions input.mod10-expr-input {" +
-    "  user-select: text !important;" +
-    "  -webkit-user-select: text !important;" +
-    "  cursor: text !important;" +
-    "}" +
-    "#mod10-functions div.mod10-apply-btn {" +
-    "  display: flex !important;" +
-    "  align-items: center !important;" +
-    "  justify-content: center !important;" +
-    "  width: 64px !important;" +
-    "  height: 32px !important;" +
-    "  border-radius: 6px !important;" +
-    "  background-color: #3391ff !important;" +
-    "  border: 1px solid #3391ff !important;" +
-    "  color: #111315 !important;" +
-    "  font-size: 12px !important;" +
-    "  font-weight: 700 !important;" +
-    "  opacity: 1 !important;" +
-    "  cursor: pointer !important;" +
-    "  user-select: none !important;" +
-    "  -webkit-user-select: none !important;" +
-    "  transition: opacity 0.12s ease, background-color 0.12s ease !important;" +
-    "}" +
-    '#mod10-functions div.mod10-apply-btn[data-disabled="true"],' +
-    '#mod10-functions div.mod10-apply-btn[data-disabled="true"]:hover,' +
-    '#mod10-functions div.mod10-apply-btn[data-disabled="true"]:active {' +
-    "  background-color: #233852 !important;" +
-    "  border-color: #3a3e41 !important;" +
-    "  color: #9e9689 !important;" +
-    "  opacity: 0.35 !important;" +
-    "  cursor: not-allowed !important;" +
-    "}";
-  document.head.appendChild(styleTag);
-
   container.style.backgroundColor = boardBg;
   container.style.borderColor = colors.border;
 
+  // 10.66 / 9.825 matches 380 / 350 so the circle stays geometrically round
   const board = GardenJXG.createBoard(
     containerId,
-    new Array(-7.3, 5.4, 7.3, -4.425),
-    520,
+    new Array(-5.33, 5.4, 5.33, -4.425),
+    380,
     350,
   );
 
@@ -125,14 +86,26 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 
   const identity = new Array(0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
-  let statusText = "Enter an expression after x and select Apply";
+  let statusText = "Choose an operator and integer, then select Apply";
   let statusColor = colors.subtext;
-  let appliedExpr = null;
+  let appliedKey = null;
   let canApply = true;
 
   function mod10(value) {
     const r = value % N;
     return r < 0 ? r + N : r;
+  }
+
+  function modPow10(base, exp) {
+    let result = 1;
+    let b = mod10(base);
+    let e = exp;
+    while (e > 0) {
+      if (e % 2 === 1) result = (result * b) % N;
+      b = (b * b) % N;
+      e = Math.floor(e / 2);
+    }
+    return result;
   }
 
   function angleFor(residue) {
@@ -158,104 +131,88 @@ document.addEventListener("DOMContentLoaded", () => {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
 
-  function compileMod10Expression(rawTail) {
-    const trimmed = String(rawTail || "").trim();
-    if (trimmed === "") {
+  function compileMod10Operation(op, rawOperand) {
+    const trimmed = String(rawOperand || "").trim();
+    if (trimmed === "" || !/^[+-]?\d+$/.test(trimmed)) {
       return {
         ok: false,
-        error: "Enter an expression after x (e.g. + 3, * 3, ^ 2)",
+        error: "Enter a whole integer operand",
       };
     }
 
-    const fullExpr = "x " + trimmed;
-
-    if (!/^[0-9xX+\-*^()\s]+$/.test(fullExpr)) {
+    const k = Number(trimmed);
+    if (!Number.isSafeInteger(k)) {
       return {
         ok: false,
-        error: "Use only x, integers, +, -, *, ^, and parentheses",
+        error: "Integer is out of safe range",
       };
     }
 
-    if (/\(\s*\)/.test(fullExpr)) {
+    if (op === "^" && k < 0) {
       return {
         ok: false,
-        error: "Empty parentheses are not valid",
-      };
-    }
-
-    const normalized = fullExpr
-      .replace(/X/g, "x")
-      .replace(/(\d)(x|\()/g, "$1*$2")
-      .replace(/(x|\))(\d|x|\()/g, "$1*$2")
-      .replace(/\^/g, "**");
-
-    let fn;
-    try {
-      fn = new Function("x", "return (" + normalized + ");");
-    } catch (err) {
-      return {
-        ok: false,
-        error: "Could not parse f(x) = " + fullExpr,
+        error: "Use a non-negative integer exponent (0 or greater)",
       };
     }
 
     const outputs = new Array(N);
     for (let i = 0; i < N; i += 1) {
-      let raw;
-      try {
-        raw = fn(i);
-      } catch (err) {
-        return {
-          ok: false,
-          error: "Error evaluating at x = " + i,
-        };
+      let result;
+      if (op === "+") {
+        result = mod10(i + k);
+      } else if (op === "*") {
+        result = mod10(i * k);
+      } else {
+        result = modPow10(i, k);
       }
-
-      if (
-        typeof raw !== "number" ||
-        !Number.isFinite(raw) ||
-        !Number.isInteger(raw)
-      ) {
-        return {
-          ok: false,
-          error: "Must evaluate to an integer for x = 0..9",
-        };
-      }
-
-      outputs.splice(i, 1, mod10(raw));
+      outputs.splice(i, 1, result);
     }
 
-    return { ok: true, normalized, expression: fullExpr, outputs };
+    const displayOp = op === "*" ? "×" : op;
+    const displayOperand = k < 0 ? "(" + k + ")" : String(k);
+    const expression =
+      op === "^"
+        ? "x^" + displayOperand
+        : "x " + displayOp + " " + displayOperand;
+    const key = op + ":" + String(k);
+
+    return { ok: true, key, expression, outputs };
   }
 
-  GardenJXG.createText(board, new Array(-3.15, 4.62), "f(x) = x", "title", {
-    anchorX: "right",
-    fontSize: 16,
-    color: colors.primary,
-  });
+  const topControls = document.createElement("div");
+  topControls.className = "mod10-top-controls";
 
-  const input = document.createElement("input");
-  input.type = "text";
-  input.className = "mod10-expr-input";
-  input.value = "+ 3";
-  input.placeholder = "+ 3, * 2, ^ 2";
-  input.setAttribute("aria-label", "Expression after f(x) = x");
-  Object.assign(input.style, {
-    width: "126px",
-    height: "32px",
-    padding: "0 8px",
-    borderRadius: "6px",
-    border: "1px solid " + colors.border,
-    backgroundColor: "#202324",
-    color: "#e8e6e3",
-    caretColor: "#e8e6e3",
-    fontFamily: GardenJXG.FONT_FAMILY,
-    fontSize: "14px",
-    fontWeight: "600",
-    fontVariantNumeric: "tabular-nums",
+  const eqPrefix = document.createElement("span");
+  eqPrefix.className = "mod10-eq-prefix";
+  eqPrefix.textContent = "f(x) = x";
+  eqPrefix.style.color = colors.primary;
+  eqPrefix.style.fontFamily = GardenJXG.FONT_FAMILY;
+
+  const opSelect = document.createElement("select");
+  opSelect.className = "mod10-op-select";
+  opSelect.setAttribute("aria-label", "Operator for f(x)");
+  opSelect.style.fontFamily = GardenJXG.FONT_FAMILY;
+  const opChoices = new Array(
+    { value: "+", label: "+" },
+    { value: "*", label: "×" },
+    { value: "^", label: "^" },
+  );
+  opChoices.forEach((choice) => {
+    const opt = document.createElement("option");
+    opt.value = choice.value;
+    opt.textContent = choice.label;
+    opSelect.appendChild(opt);
   });
-  container.appendChild(input);
-  GardenJXG.placeOverlay(board, container, input, -1.05, 4.62);
+  opSelect.value = "+";
+
+  const operandInput = document.createElement("input");
+  operandInput.type = "text";
+  operandInput.inputMode = "numeric";
+  operandInput.className = "mod10-operand-input";
+  operandInput.value = "3";
+  operandInput.placeholder = "3";
+  operandInput.setAttribute("aria-label", "Integer operand for f(x)");
+  operandInput.style.fontFamily = GardenJXG.FONT_FAMILY;
 
   const applyBtn = document.createElement("div");
   applyBtn.className = "mod10-apply-btn";
@@ -265,8 +222,13 @@ document.addEventListener("DOMContentLoaded", () => {
   applyBtn.setAttribute("data-disabled", "false");
   applyBtn.style.fontFamily = GardenJXG.FONT_FAMILY;
   applyBtn.textContent = "Apply";
-  container.appendChild(applyBtn);
-  GardenJXG.placeOverlay(board, container, applyBtn, 1.95, 4.62);
+
+  topControls.appendChild(eqPrefix);
+  topControls.appendChild(opSelect);
+  topControls.appendChild(operandInput);
+  topControls.appendChild(applyBtn);
+  container.appendChild(topControls);
+  GardenJXG.placeOverlay(board, container, topControls, -1.0, 4.62);
 
   const statusLabel = GardenJXG.createText(
     board,
@@ -360,11 +322,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function syncApplyState() {
-    const compiled = compileMod10Expression(input.value);
+    const compiled = compileMod10Operation(opSelect.value, operandInput.value);
     const alreadyApplied =
-      compiled.ok &&
-      appliedExpr !== null &&
-      compiled.normalized === appliedExpr;
+      compiled.ok && appliedKey !== null && compiled.key === appliedKey;
     canApply = compiled.ok && !alreadyApplied;
 
     const disabledStr = canApply ? "false" : "true";
@@ -387,18 +347,22 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     applyBtn.style.setProperty("opacity", canApply ? "1" : "0.35", "important");
     applyCursor();
+
     return compiled;
   }
+
   function animateToResidues(targets, offsetCollisions) {
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
+
     const startAngles = currentAngles.slice();
     const startRadii = currentRadii.slice();
     const deltas = new Array(N);
     const targetRadii = new Array(N);
     const seenPerSlot = new Array(N).fill(0);
+
     for (let i = 0; i < N; i += 1) {
       const slot = targets.at(i);
       const rank = seenPerSlot.at(slot);
@@ -442,7 +406,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!canApply) {
       return;
     }
-    appliedExpr = compiled.normalized;
+    appliedKey = compiled.key;
     syncApplyState();
     setStatus(
       "Applied f(x) = (" + compiled.expression + ") mod 10",
@@ -451,7 +415,7 @@ document.addEventListener("DOMContentLoaded", () => {
     animateToResidues(compiled.outputs, true);
   }
   GardenJXG.onTap(applyBtn, handleApply);
-  function onInputEdited() {
+  function onControlEdited() {
     const compiled = syncApplyState();
     if (!compiled.ok) {
       setStatus(compiled.error, colors.red);
@@ -467,16 +431,17 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     }
   }
-  input.addEventListener("input", onInputEdited);
-  input.addEventListener("keyup", onInputEdited);
-  input.addEventListener("change", onInputEdited);
-  input.addEventListener("keydown", (event) => {
+  opSelect.addEventListener("change", onControlEdited);
+  operandInput.addEventListener("input", onControlEdited);
+  operandInput.addEventListener("keyup", onControlEdited);
+  operandInput.addEventListener("change", onControlEdited);
+  operandInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && canApply) {
       handleApply();
     }
   });
-  GardenJXG.createResetButton(board, PALETTE, new Array(6.75, 4.62), () => {
-    appliedExpr = null;
+  GardenJXG.createResetButton(board, PALETTE, new Array(4.9, 4.62), () => {
+    appliedKey = null;
     syncApplyState();
     setStatus("Reset to identity positions mod 10", colors.subtext);
     animateToResidues(identity, false);
