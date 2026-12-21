@@ -46,6 +46,11 @@ body {
   color: $color-primary;
 }
 
+.katex .katex-mathml {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 time {
   display: block;
   color: $color-subtext;
