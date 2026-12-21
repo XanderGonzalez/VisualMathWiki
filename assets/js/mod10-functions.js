@@ -171,7 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const displayOperand = k < 0 ? "(" + k + ")" : String(k);
     const expression =
       op === "^"
-        ? "x^" + displayOperand
+        ? "x^{" + displayOperand + "}"
         : "x " + displayOp + " " + displayOperand;
     const key = op + ":" + String(k);
 
@@ -213,13 +213,14 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.style.setProperty("display", "inline-flex", "important");
     btn.style.setProperty("align-items", "center", "important");
     btn.style.setProperty("justify-content", "center", "important");
-    btn.style.setProperty("width", "26px", "important");
-    btn.style.setProperty("height", "26px", "important");
+    btn.style.setProperty("width", "30px", "important");
+    btn.style.setProperty("height", "30px", "important");
     btn.style.setProperty("background-color", colors.bg, "important");
     btn.style.setProperty("border", "1px solid " + color, "important");
     btn.style.setProperty("border-radius", "5px", "important");
     btn.style.setProperty("color", color, "important");
-    btn.style.setProperty("font-size", "15px", "important");
+    btn.style.setProperty("--mod10-guidance-color", color);
+    btn.style.setProperty("font-size", "17px", "important");
     btn.style.setProperty("font-weight", "700", "important");
     btn.style.setProperty("line-height", "1", "important");
     btn.style.setProperty("cursor", "pointer", "important");
@@ -247,7 +248,28 @@ document.addEventListener("DOMContentLoaded", () => {
   topControls.appendChild(operandInput);
   topControls.appendChild(plusBtn);
   container.appendChild(topControls);
-  GardenJXG.placeOverlay(board, container, topControls, -1.0, 4.62);
+  GardenJXG.placeOverlay(board, container, topControls, 0, 4.62);
+
+  const guidedControls = new Array(opSelect, minusBtn, plusBtn);
+  const completedGuidedControls = new Set();
+
+  function updateGuidancePulse() {
+    const nextControl = guidedControls.find(
+      (control) =>
+        !completedGuidedControls.has(control) &&
+        control.getAttribute("aria-disabled") !== "true",
+    );
+    guidedControls.forEach((control) => {
+      control.classList.toggle("mod10-guidance-pulse", control === nextControl);
+    });
+  }
+
+  function markGuidedControlPressed(control) {
+    completedGuidedControls.add(control);
+    updateGuidancePulse();
+  }
+
+  updateGuidancePulse();
 
   const statusLabel = GardenJXG.createText(
     board,
@@ -331,6 +353,7 @@ document.addEventListener("DOMContentLoaded", () => {
       blocked ? "not-allowed" : "pointer",
       "important",
     );
+    updateGuidancePulse();
   }
 
   function animateToResidues(targets, offsetCollisions) {
@@ -407,9 +430,28 @@ document.addEventListener("DOMContentLoaded", () => {
     operandInput.value = String(next);
     autoApply();
   }
-  GardenJXG.onTap(minusBtn, () => stepOperand(-1));
-  GardenJXG.onTap(plusBtn, () => stepOperand(1));
-  opSelect.addEventListener("change", autoApply);
+  function handleStepButton(button, delta) {
+    if (button.getAttribute("aria-disabled") === "true") return;
+    markGuidedControlPressed(button);
+    stepOperand(delta);
+  }
+  GardenJXG.onTap(minusBtn, () => handleStepButton(minusBtn, -1));
+  GardenJXG.onTap(plusBtn, () => handleStepButton(plusBtn, 1));
+  opSelect.addEventListener("click", () => {
+    markGuidedControlPressed(opSelect);
+  });
+  opSelect.addEventListener("change", () => {
+    markGuidedControlPressed(opSelect);
+    const operand = String(operandInput.value || "").trim();
+    if (
+      opSelect.value === "^" &&
+      /^[+-]?\d+$/.test(operand) &&
+      Number(operand) < 0
+    ) {
+      operandInput.value = "0";
+    }
+    autoApply();
+  });
   operandInput.addEventListener("input", autoApply);
   operandInput.addEventListener("keyup", autoApply);
   operandInput.addEventListener("change", autoApply);
@@ -418,7 +460,7 @@ document.addEventListener("DOMContentLoaded", () => {
       autoApply();
     }
   });
-  GardenJXG.createResetButton(board, PALETTE, new Array(4.9, 4.62), () => {
+  GardenJXG.createResetButton(board, PALETTE, new Array(4.9, -3.9), () => {
     appliedKey = null;
     syncMinusState();
     setStatus("Reset to identity positions mod 10", colors.subtext);
