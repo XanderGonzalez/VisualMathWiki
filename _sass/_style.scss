@@ -155,11 +155,41 @@ nav {
   }
 }
 
-.backlink-box {
+.note-backlinks {
+  font-size: 0.9em;
+}
+
+.note-backlinks-title {
+  margin: 0 0 0.55em;
+}
+
+.backlink-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.backlink-list li {
+  margin: 0;
+  padding: 0;
+}
+
+.backlink-list a {
+  display: inline-block;
+  padding: 0.1em 0.45em;
   background: $color-box-background;
   border: 1px solid $color-border;
-  padding: 1em;
   border-radius: $border-radius;
+  font-size: 0.82em;
+}
+
+.note-backlinks-empty {
+  margin: 0;
+  color: $color-subtext;
+  font-size: 0.88em;
 }
 
 code {
