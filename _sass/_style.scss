@@ -609,6 +609,10 @@ code {
     animation: mod10-control-pulse 1.8s ease-in-out infinite;
   }
 
+  .mod10-guidance-pending {
+    filter: brightness(0.78) saturate(0.75);
+  }
+
   input.mod10-operand-input {
     width: 60px;
     height: 36px;

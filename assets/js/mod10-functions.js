@@ -251,6 +251,7 @@ document.addEventListener("DOMContentLoaded", () => {
   GardenJXG.placeOverlay(board, container, topControls, 0, 4.62);
 
   const guidedControls = new Array(opSelect, minusBtn, plusBtn);
+  const guidanceParts = new Array(opSelect, minusBtn, operandInput, plusBtn);
   const completedGuidedControls = new Set();
 
   function updateGuidancePulse() {
@@ -259,8 +260,17 @@ document.addEventListener("DOMContentLoaded", () => {
         !completedGuidedControls.has(control) &&
         control.getAttribute("aria-disabled") !== "true",
     );
-    guidedControls.forEach((control) => {
-      control.classList.toggle("mod10-guidance-pulse", control === nextControl);
+    guidanceParts.forEach((control) => {
+      const isComplete =
+        completedGuidedControls.has(control) ||
+        (control === operandInput && nextControl === undefined);
+      const isActive = control === nextControl;
+      const isDisabled = control.getAttribute("aria-disabled") === "true";
+      control.classList.toggle("mod10-guidance-pulse", isActive);
+      control.classList.toggle(
+        "mod10-guidance-pending",
+        !isComplete && !isActive && !isDisabled,
+      );
     });
   }
 
@@ -451,6 +461,9 @@ document.addEventListener("DOMContentLoaded", () => {
       operandInput.value = "0";
     }
     autoApply();
+  });
+  operandInput.addEventListener("focus", () => {
+    markGuidedControlPressed(operandInput);
   });
   operandInput.addEventListener("input", autoApply);
   operandInput.addEventListener("keyup", autoApply);
