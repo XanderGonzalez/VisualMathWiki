@@ -67,7 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
   GardenJXG.enableNativeScroll(containerId);
 
   const N = 10;
-  const CENTER_Y = -0.82;
+  const CENTER_Y = -0.55;
   const RADIUS = 2.45;
   const LABEL_RADIUS = 3.12;
   const ANIM_MS = 900;
@@ -86,10 +86,9 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 
   const identity = new Array(0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
-  let statusText = "Choose an operator and integer, then select Apply";
+  let statusText = "";
   let statusColor = colors.subtext;
   let appliedKey = null;
-  let canApply = true;
 
   function mod10(value) {
     const r = value % N;
@@ -205,6 +204,32 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   opSelect.value = "+";
 
+  function makeStepBtn(symbol, ariaLabel) {
+    const btn = document.createElement("div");
+    btn.className = "mod10-step-btn";
+    btn.setAttribute("role", "button");
+    btn.setAttribute("aria-label", ariaLabel);
+    btn.textContent = symbol;
+    btn.style.setProperty("display", "inline-flex", "important");
+    btn.style.setProperty("align-items", "center", "important");
+    btn.style.setProperty("justify-content", "center", "important");
+    btn.style.setProperty("width", "26px", "important");
+    btn.style.setProperty("height", "26px", "important");
+    btn.style.setProperty("background-color", colors.bg, "important");
+    btn.style.setProperty("border", "1px solid " + colors.border, "important");
+    btn.style.setProperty("border-radius", "5px", "important");
+    btn.style.setProperty("color", colors.primary, "important");
+    btn.style.setProperty("font-size", "15px", "important");
+    btn.style.setProperty("font-weight", "700", "important");
+    btn.style.setProperty("line-height", "1", "important");
+    btn.style.setProperty("cursor", "pointer", "important");
+    btn.style.setProperty("user-select", "none", "important");
+    btn.style.fontFamily = GardenJXG.FONT_FAMILY;
+    return btn;
+  }
+
+  const minusBtn = makeStepBtn("−", "Decrease integer operand");
+
   const operandInput = document.createElement("input");
   operandInput.type = "text";
   operandInput.inputMode = "numeric";
@@ -214,19 +239,13 @@ document.addEventListener("DOMContentLoaded", () => {
   operandInput.setAttribute("aria-label", "Integer operand for f(x)");
   operandInput.style.fontFamily = GardenJXG.FONT_FAMILY;
 
-  const applyBtn = document.createElement("div");
-  applyBtn.className = "mod10-apply-btn";
-  applyBtn.setAttribute("role", "button");
-  applyBtn.setAttribute("aria-label", "Apply");
-  applyBtn.setAttribute("aria-disabled", "false");
-  applyBtn.setAttribute("data-disabled", "false");
-  applyBtn.style.fontFamily = GardenJXG.FONT_FAMILY;
-  applyBtn.textContent = "Apply";
+  const plusBtn = makeStepBtn("+", "Increase integer operand");
 
   topControls.appendChild(eqPrefix);
   topControls.appendChild(opSelect);
+  topControls.appendChild(minusBtn);
   topControls.appendChild(operandInput);
-  topControls.appendChild(applyBtn);
+  topControls.appendChild(plusBtn);
   container.appendChild(topControls);
   GardenJXG.placeOverlay(board, container, topControls, -1.0, 4.62);
 
@@ -293,26 +312,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   let rafId = null;
-  let hoveringApply = false;
-
-  function applyCursor() {
-    const cursorVal = canApply ? "pointer" : "not-allowed";
-    applyBtn.style.setProperty("cursor", cursorVal, "important");
-    if (hoveringApply) {
-      container.style.cursor = cursorVal;
-      if (svgRoot) svgRoot.style.cursor = cursorVal;
-    }
-  }
-
-  applyBtn.addEventListener("pointerenter", () => {
-    hoveringApply = true;
-    applyCursor();
-  });
-  applyBtn.addEventListener("pointerleave", () => {
-    hoveringApply = false;
-    container.style.cursor = "default";
-    if (svgRoot) svgRoot.style.cursor = "default";
-  });
 
   function setStatus(text, color) {
     statusText = text;
@@ -321,34 +320,17 @@ document.addEventListener("DOMContentLoaded", () => {
     board.update();
   }
 
-  function syncApplyState() {
-    const compiled = compileMod10Operation(opSelect.value, operandInput.value);
-    const alreadyApplied =
-      compiled.ok && appliedKey !== null && compiled.key === appliedKey;
-    canApply = compiled.ok && !alreadyApplied;
-
-    const disabledStr = canApply ? "false" : "true";
-    applyBtn.setAttribute("aria-disabled", disabledStr);
-    applyBtn.setAttribute("data-disabled", disabledStr);
-    applyBtn.style.setProperty(
-      "background-color",
-      canApply ? "#3391ff" : "#233852",
+  function syncMinusState() {
+    const trimmed = String(operandInput.value || "").trim();
+    const isInt = trimmed !== "" && /^[+-]?\d+$/.test(trimmed);
+    const blocked = opSelect.value === "^" && isInt && Number(trimmed) <= 0;
+    minusBtn.setAttribute("aria-disabled", blocked ? "true" : "false");
+    minusBtn.style.setProperty("opacity", blocked ? "0.35" : "1", "important");
+    minusBtn.style.setProperty(
+      "cursor",
+      blocked ? "not-allowed" : "pointer",
       "important",
     );
-    applyBtn.style.setProperty(
-      "border-color",
-      canApply ? "#3391ff" : "#3a3e41",
-      "important",
-    );
-    applyBtn.style.setProperty(
-      "color",
-      canApply ? "#111315" : "#9e9689",
-      "important",
-    );
-    applyBtn.style.setProperty("opacity", canApply ? "1" : "0.35", "important");
-    applyCursor();
-
-    return compiled;
   }
 
   function animateToResidues(targets, offsetCollisions) {
@@ -397,54 +379,50 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     rafId = requestAnimationFrame(step);
   }
-  function handleApply() {
-    const compiled = syncApplyState();
+  function autoApply() {
+    syncMinusState();
+    const compiled = compileMod10Operation(opSelect.value, operandInput.value);
     if (!compiled.ok) {
       setStatus(compiled.error, colors.red);
       return;
     }
-    if (!canApply) {
+    if (appliedKey !== null && compiled.key === appliedKey) {
       return;
     }
     appliedKey = compiled.key;
-    syncApplyState();
     setStatus(
       "Applied f(x) = (" + compiled.expression + ") mod 10",
       colors.subtext,
     );
     animateToResidues(compiled.outputs, true);
   }
-  GardenJXG.onTap(applyBtn, handleApply);
-  function onControlEdited() {
-    const compiled = syncApplyState();
-    if (!compiled.ok) {
-      setStatus(compiled.error, colors.red);
-    } else if (!canApply) {
-      setStatus(
-        "Applied f(x) = (" + compiled.expression + ") mod 10",
-        colors.subtext,
-      );
-    } else {
-      setStatus(
-        "Ready to apply f(x) = (" + compiled.expression + ") mod 10",
-        colors.subtext,
-      );
+  function stepOperand(delta) {
+    const trimmed = String(operandInput.value || "").trim();
+    const current =
+      trimmed !== "" && /^[+-]?\d+$/.test(trimmed) ? Number(trimmed) : 0;
+    let next = current + delta;
+    if (opSelect.value === "^" && next < 0) {
+      next = 0;
     }
+    operandInput.value = String(next);
+    autoApply();
   }
-  opSelect.addEventListener("change", onControlEdited);
-  operandInput.addEventListener("input", onControlEdited);
-  operandInput.addEventListener("keyup", onControlEdited);
-  operandInput.addEventListener("change", onControlEdited);
+  GardenJXG.onTap(minusBtn, () => stepOperand(-1));
+  GardenJXG.onTap(plusBtn, () => stepOperand(1));
+  opSelect.addEventListener("change", autoApply);
+  operandInput.addEventListener("input", autoApply);
+  operandInput.addEventListener("keyup", autoApply);
+  operandInput.addEventListener("change", autoApply);
   operandInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && canApply) {
-      handleApply();
+    if (event.key === "Enter") {
+      autoApply();
     }
   });
   GardenJXG.createResetButton(board, PALETTE, new Array(4.9, 4.62), () => {
     appliedKey = null;
-    syncApplyState();
+    syncMinusState();
     setStatus("Reset to identity positions mod 10", colors.subtext);
     animateToResidues(identity, false);
   });
-  syncApplyState();
+  autoApply();
 });
