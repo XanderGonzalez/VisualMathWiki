@@ -204,7 +204,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   opSelect.value = "+";
 
-  function makeStepBtn(symbol, ariaLabel) {
+  function makeStepBtn(symbol, ariaLabel, color) {
     const btn = document.createElement("div");
     btn.className = "mod10-step-btn";
     btn.setAttribute("role", "button");
@@ -216,9 +216,9 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.style.setProperty("width", "26px", "important");
     btn.style.setProperty("height", "26px", "important");
     btn.style.setProperty("background-color", colors.bg, "important");
-    btn.style.setProperty("border", "1px solid " + colors.border, "important");
+    btn.style.setProperty("border", "1px solid " + color, "important");
     btn.style.setProperty("border-radius", "5px", "important");
-    btn.style.setProperty("color", colors.primary, "important");
+    btn.style.setProperty("color", color, "important");
     btn.style.setProperty("font-size", "15px", "important");
     btn.style.setProperty("font-weight", "700", "important");
     btn.style.setProperty("line-height", "1", "important");
@@ -228,7 +228,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return btn;
   }
 
-  const minusBtn = makeStepBtn("−", "Decrease integer operand");
+  const minusBtn = makeStepBtn("−", "Decrease integer operand", colors.red);
 
   const operandInput = document.createElement("input");
   operandInput.type = "text";
@@ -239,7 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
   operandInput.setAttribute("aria-label", "Integer operand for f(x)");
   operandInput.style.fontFamily = GardenJXG.FONT_FAMILY;
 
-  const plusBtn = makeStepBtn("+", "Increase integer operand");
+  const plusBtn = makeStepBtn("+", "Increase integer operand", colors.c);
 
   topControls.appendChild(eqPrefix);
   topControls.appendChild(opSelect);
