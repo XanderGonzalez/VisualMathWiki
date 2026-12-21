@@ -177,13 +177,15 @@
 
             const graphWrapper = document.getElementById('graph-wrapper')
             const element = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            const graphHeight = () =>
+              Math.max(360, Math.min(window.innerHeight * 0.65, 560));
             element.setAttribute("width", graphWrapper.getBoundingClientRect().width);
-            element.setAttribute("height", window.innerHeight * 0.8);
+            element.setAttribute("height", graphHeight());
             graphWrapper.appendChild(element);
 
             const reportWindowSize = () => {
               element.setAttribute("width", window.innerWidth);
-              element.setAttribute("height", window.innerHeight);
+              element.setAttribute("height", graphHeight());
             };
 
             window.onresize = reportWindowSize;
