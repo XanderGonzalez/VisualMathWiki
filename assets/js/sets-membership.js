@@ -387,7 +387,7 @@ document.addEventListener("DOMContentLoaded", () => {
   );
   const outsideTitle = GardenJXG.createText(
     board,
-    new Array(10.65, SET_Y + pxToY(SET_R_PX + 18)),
+    new Array(11.45, SET_Y + pxToY(SET_R_PX + 18)),
     "Outside S",
     "caption",
     { fontSize: 13, color: dimmedColors.subtext },
