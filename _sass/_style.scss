@@ -448,11 +448,12 @@ code {
   position: relative;
   width: 100%;
   max-width: 522px;
-  height: 14px;
+  height: 20px;
   margin-top: 6px;
+  margin-bottom: 1.5em;
   background: #202324;
   border: 1px solid #3a3e41;
-  border-radius: 7px;
+  border-radius: 10px;
   touch-action: none;
   user-select: none;
   cursor: pointer;
@@ -464,12 +465,12 @@ code {
 
   .jxg-custom-thumb {
     position: absolute;
-    top: 2px;
+    top: 3px;
     left: 0;
-    height: 8px;
-    min-width: 36px;
+    height: 12px;
+    min-width: 48px;
     background: #6b7280;
-    border-radius: 5px;
+    border-radius: 6px;
   }
 }
 

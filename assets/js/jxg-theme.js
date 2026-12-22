@@ -802,6 +802,7 @@ window.GardenJXG = (() => {
       const scrollWrapper =
         container.closest(".jxg-scroll-wrapper") || container.parentElement;
       if (!scrollWrapper) return null;
+      scrollWrapper.style.marginBottom = "0";
       if (
         scrollWrapper.nextElementSibling &&
         scrollWrapper.nextElementSibling.classList.contains(
@@ -819,13 +820,14 @@ window.GardenJXG = (() => {
         position: "relative",
         width: "100%",
         maxWidth: "522px",
-        height: "14px",
+        height: "20px",
         marginTop: "6px",
+        marginBottom: "1.5em",
         marginLeft: "auto",
         marginRight: "auto",
         backgroundColor: active.bg || "#202324",
         border: "1px solid " + (active.border || "#3a3e41"),
-        borderRadius: "7px",
+        borderRadius: "10px",
         boxSizing: "border-box",
         touchAction: "none",
         userSelect: "none",
@@ -835,12 +837,12 @@ window.GardenJXG = (() => {
       thumb.className = "jxg-custom-thumb";
       Object.assign(thumb.style, {
         position: "absolute",
-        top: "2px",
+        top: "3px",
         left: "0px",
-        height: "8px",
-        minWidth: "36px",
+        height: "12px",
+        minWidth: "48px",
         backgroundColor: active.subtext || "#6b7280",
-        borderRadius: "4px",
+        borderRadius: "6px",
         cursor: "grab",
       });
       bar.appendChild(thumb);
@@ -852,7 +854,7 @@ window.GardenJXG = (() => {
         }
         const scrollW = scrollWrapper.scrollWidth;
         const clientW = scrollWrapper.clientWidth;
-        const trackW = Math.max(36, bar.clientWidth - 4);
+        const trackW = Math.max(48, bar.clientWidth - 4);
         if (scrollW <= clientW + 1) {
           bar.style.opacity = "0.4";
           bar.style.cursor = "default";
@@ -864,7 +866,7 @@ window.GardenJXG = (() => {
         bar.style.opacity = "1";
         bar.style.cursor = "pointer";
         thumb.style.cursor = "grab";
-        const thumbW = Math.max(36, (clientW / scrollW) * trackW);
+        const thumbW = Math.max(48, (clientW / scrollW) * trackW);
         const maxScroll = scrollW - clientW;
         const maxThumbX = trackW - thumbW;
         const thumbX =
