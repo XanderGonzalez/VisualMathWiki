@@ -41,6 +41,12 @@ window.GardenJXG = (() => {
     }
   }
 
+  function setPulseClass(el, active) {
+    if (el && el.rendNode) {
+      el.rendNode.classList.toggle("jxg-clickable-basket", active);
+    }
+  }
+
   return {
     getPulseWave(offsetMs = 0) {
       const now = document.timeline
@@ -160,6 +166,16 @@ window.GardenJXG = (() => {
         fontSize: 13,
         cssStyle: "font-weight: 400; font-variant-numeric: tabular-nums;",
       },
+    },
+
+    updateBoard(board, callback) {
+      try {
+        board.suspendUpdate();
+        callback();
+      } finally {
+        board.unsuspendUpdate();
+        board.fullUpdate();
+      }
     },
 
     createBoard(containerId, boundingbox, width, height, extraOptions = {}) {
@@ -441,6 +457,92 @@ window.GardenJXG = (() => {
       return btn;
     },
 
+    createPulseHalo(board, coords, color, layer = 5) {
+      const halo = board.create("polygon", coords, {
+        fillColor: color,
+        fillOpacity: 0,
+        hasInnerPoints: false,
+        vertices: { visible: false, fixed: true },
+        borders: { visible: false },
+        visible: false,
+        highlight: false,
+        fixed: true,
+        layer,
+      });
+      if (halo.rendNode) halo.rendNode.style.pointerEvents = "none";
+      return halo;
+    },
+
+    createApple(board, coords, theme, options = {}) {
+      const {
+        bodySize = 9.5,
+        bodyStrokeWidth = 1.3,
+        leafSize = 2.8,
+        leafOffsetX = 0.1,
+        leafOffsetY = 0.25,
+        bodyLayer,
+        leafLayer,
+      } = options;
+      const bodyOptions = {
+        size: bodySize,
+        fillColor: theme.appleFill,
+        strokeColor: theme.appleStroke,
+        strokeWidth: bodyStrokeWidth,
+        withLabel: false,
+        highlight: false,
+        showInfobox: false,
+        fixed: true,
+        visible: false,
+      };
+      const leafOptions = {
+        size: leafSize,
+        fillColor: theme.leafFill,
+        strokeColor: theme.leafStroke,
+        withLabel: false,
+        highlight: false,
+        showInfobox: false,
+        fixed: true,
+        visible: false,
+      };
+      if (bodyLayer !== undefined) bodyOptions.layer = bodyLayer;
+      if (leafLayer !== undefined) leafOptions.layer = leafLayer;
+
+      const x = coords.at(0);
+      const y = coords.at(1);
+      const body = board.create("point", coords, bodyOptions);
+      const leaf = board.create(
+        "point",
+        new Array(x + leafOffsetX, y + leafOffsetY),
+        leafOptions,
+      );
+
+      if (body.rendNode) body.rendNode.style.pointerEvents = "none";
+      if (leaf.rendNode) leaf.rendNode.style.pointerEvents = "none";
+      return { body, leaf };
+    },
+
+    setAppleAppearance(apple, theme, visible) {
+      [
+        [apple.body, theme.appleFill, theme.appleStroke],
+        [apple.leaf, theme.leafFill, theme.leafStroke],
+      ].forEach(([element, fillColor, strokeColor]) => {
+        if (element.rendNode) {
+          element.rendNode.style.fill = fillColor;
+          element.rendNode.style.stroke = strokeColor;
+        }
+        element.setAttribute({ visible, fillColor, strokeColor });
+      });
+    },
+
+    setPolygonStroke(poly, color, width, visible) {
+      if (!poly || !poly.borders) return;
+      for (let i = 0; i < poly.borders.length; i += 1) {
+        const attributes = { strokeColor: color, strokeWidth: width };
+        if (visible !== undefined) attributes.visible = visible;
+        poly.borders.at(i).setAttribute(attributes);
+      }
+    },
+
     createDragHandle(board, container, PALETTE, opts) {
       const {
         type = "point",
@@ -517,8 +619,8 @@ window.GardenJXG = (() => {
         setPulse(active) {
           if (handle.rendNode) {
             handle.rendNode.style.cursor = "grab";
-            handle.rendNode.classList.toggle("jxg-clickable-basket", active);
           }
+          setPulseClass(handle, active);
           if (halo.rendNode) {
             halo.rendNode.style.cursor = "grab";
           }
@@ -826,6 +928,19 @@ window.GardenJXG = (() => {
       if (!el) return;
       pulseTargets.set(el, { min, max, offset });
       ensurePulseLoop();
+    },
+    setPulseClass,
+    setPulse(el, active, color) {
+      if (!el) return;
+      el.setAttribute({ visible: active, fillColor: color });
+      if (el.rendNode) el.rendNode.style.fill = color;
+      setPulseClass(el, active);
+      if (active) {
+        this.registerPulse(el, { min: 0.08, max: 0.36, offset: 0 });
+      } else {
+        this.unregisterPulse(el);
+        if (el.rendNode) el.rendNode.style.fillOpacity = "0";
+      }
     },
     unregisterPulse(el) {
       pulseTargets.delete(el);

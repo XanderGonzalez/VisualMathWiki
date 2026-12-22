@@ -494,8 +494,7 @@ document.addEventListener("DOMContentLoaded", () => {
     parts.rightTray.setAttribute({ strokeColor: rightSideTheme.primary });
   }
   function updateScene() {
-    try {
-      board.suspendUpdate();
+    GardenJXG.updateBoard(board, () => {
       applyScaleStyle("A", scaleA);
       applyScaleStyle("B", scaleB);
       applyScaleStyle("C", scaleC);
@@ -513,11 +512,8 @@ document.addEventListener("DOMContentLoaded", () => {
           zone.rendNode.style.strokeWidth = "1.75px";
           zone.rendNode.style.strokeLinejoin = "round";
           zone.rendNode.style.cursor = canClick() ? "pointer" : "not-allowed";
-          zone.rendNode.classList.toggle(
-            "jxg-clickable-basket",
-            stages.is(stageName),
-          );
         }
+        GardenJXG.setPulseClass(zone, stages.is(stageName));
       });
       allWeights.forEach(({ poly, ownerKey, stageName, getCount, index }) => {
         const dimmed = stages.isBefore(stageName);
@@ -535,10 +531,7 @@ document.addEventListener("DOMContentLoaded", () => {
           borders: { strokeColor: theme.primary, strokeWidth: 0.75 },
         });
       });
-    } finally {
-      board.unsuspendUpdate();
-      board.fullUpdate();
-    }
+    });
   }
   updateScene();
 });

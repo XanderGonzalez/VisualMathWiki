@@ -58,27 +58,17 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // 2. Outer Pulse Halo & Clickable Basket Polygon
-  const pulseHalo = board.create(
-    "polygon",
+  const pulseHalo = GardenJXG.createPulseHalo(
+    board,
     new Array(
       new Array(basketCfg.x - halfW - 0.24, topY + 0.2),
       new Array(basketCfg.x + halfW + 0.24, topY + 0.2),
       new Array(basketCfg.x + botHalfW + 0.24, botY - 0.2),
       new Array(basketCfg.x - botHalfW - 0.24, botY - 0.2),
     ),
-    {
-      fillColor: PALETTE.active.amber,
-      fillOpacity: 0,
-      hasInnerPoints: false,
-      vertices: { visible: false, fixed: true },
-      borders: { visible: false },
-      visible: false,
-      highlight: false,
-      fixed: true,
-      layer: 4,
-    },
+    PALETTE.active.amber,
+    4,
   );
-  if (pulseHalo.rendNode) pulseHalo.rendNode.style.pointerEvents = "none";
 
   const basketPoly = board.create(
     "polygon",
@@ -123,41 +113,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const ax = basketCfg.x + (col - (cols - 1) / 2) * xSpacing;
     const ay = basketCfg.y + baseYOffset + row * ySpacing;
 
-    const body = board.create("point", new Array(ax, ay), {
-      size: 9.5,
-      fillColor: PALETTE.active.appleFill,
-      strokeColor: PALETTE.active.appleStroke,
-      strokeWidth: 1.3,
-      withLabel: false,
-      highlight: false,
-      showInfobox: false,
-      fixed: true,
-      visible: false,
-      layer: 7,
-    });
-
-    const leaf = board.create("point", new Array(ax + 0.1, ay + 0.25), {
-      size: 2.8,
-      fillColor: PALETTE.active.leafFill,
-      strokeColor: PALETTE.active.leafStroke,
-      withLabel: false,
-      highlight: false,
-      showInfobox: false,
-      fixed: true,
-      visible: false,
-      layer: 8,
-    });
-
-    if (body.rendNode) body.rendNode.style.pointerEvents = "none";
-    if (leaf.rendNode) leaf.rendNode.style.pointerEvents = "none";
-
-    apples.push({ body, leaf });
+    apples.push(
+      GardenJXG.createApple(board, new Array(ax, ay), PALETTE.active, {
+        bodyLayer: 7,
+        leafLayer: 8,
+      }),
+    );
   }
 
   // 4. Sync Pulse, Basket Style & Apple Visibility
   function updateScene() {
-    try {
-      board.suspendUpdate();
+    GardenJXG.updateBoard(board, () => {
       const shouldPulse = stages.is("tap");
       const theme = PALETTE.active;
 
@@ -179,58 +145,17 @@ document.addEventListener("DOMContentLoaded", () => {
         basketPoly.rendNode.style.strokeLinecap = "round";
       }
 
-      pulseHalo.setAttribute({
-        visible: shouldPulse,
-        fillColor: theme.amber,
-      });
-      if (pulseHalo.rendNode) {
-        pulseHalo.rendNode.style.fill = theme.amber;
-        pulseHalo.rendNode.classList.toggle(
-          "jxg-clickable-basket",
-          shouldPulse,
-        );
-      }
-
+      GardenJXG.setPulse(pulseHalo, shouldPulse, theme.amber);
       if (shouldPulse) {
-        GardenJXG.registerPulse(pulseHalo, {
-          min: 0.08,
-          max: 0.36,
-          offset: 0,
-        });
         GardenJXG.syncCSSAnimations("jxg-basket-pulse");
-      } else {
-        GardenJXG.unregisterPulse(pulseHalo);
-        if (pulseHalo.rendNode) {
-          pulseHalo.rendNode.style.fillOpacity = "0";
-        }
       }
 
       for (let i = 0; i < apples.length; i++) {
         const apple = apples.at(i);
         const show = i < count;
-        if (apple.body.rendNode) {
-          apple.body.rendNode.style.fill = theme.appleFill;
-          apple.body.rendNode.style.stroke = theme.appleStroke;
-        }
-        if (apple.leaf.rendNode) {
-          apple.leaf.rendNode.style.fill = theme.leafFill;
-          apple.leaf.rendNode.style.stroke = theme.leafStroke;
-        }
-        apple.body.setAttribute({
-          visible: show,
-          fillColor: theme.appleFill,
-          strokeColor: theme.appleStroke,
-        });
-        apple.leaf.setAttribute({
-          visible: show,
-          fillColor: theme.leafFill,
-          strokeColor: theme.leafStroke,
-        });
+        GardenJXG.setAppleAppearance(apple, theme, show);
       }
-    } finally {
-      board.unsuspendUpdate();
-      board.fullUpdate();
-    }
+    });
   }
 
   updateScene();

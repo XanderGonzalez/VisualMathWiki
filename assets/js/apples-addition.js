@@ -99,33 +99,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const ax = cfg.x + (col - (cols - 1) / 2) * xSpacing;
       const ay = cfg.y + baseYOffset + row * ySpacing;
 
-      const body = board.create("point", new Array(ax, ay), {
-        size: 8.5,
-        fillColor: initTheme.appleFill,
-        strokeColor: initTheme.appleStroke,
-        strokeWidth: 1.2,
-        withLabel: false,
-        highlight: false,
-        showInfobox: false,
-        fixed: true,
-        visible: false,
-      });
-
-      const leaf = board.create("point", new Array(ax + 0.09, ay + 0.22), {
-        size: 2.5,
-        fillColor: initTheme.leafFill,
-        strokeColor: initTheme.leafStroke,
-        withLabel: false,
-        highlight: false,
-        showInfobox: false,
-        fixed: true,
-        visible: false,
-      });
-
-      if (body.rendNode) body.rendNode.style.pointerEvents = "none";
-      if (leaf.rendNode) leaf.rendNode.style.pointerEvents = "none";
-
-      apples.push({ body, leaf });
+      apples.push(
+        GardenJXG.createApple(board, new Array(ax, ay), initTheme, {
+          bodySize: 8.5,
+          bodyStrokeWidth: 1.2,
+          leafSize: 2.5,
+          leafOffsetX: 0.09,
+          leafOffsetY: 0.22,
+        }),
+      );
     }
     return apples;
   }
@@ -148,36 +130,18 @@ document.addEventListener("DOMContentLoaded", () => {
       poly.rendNode.style.strokeWidth = "2.5px";
       poly.rendNode.style.strokeLinejoin = "round";
       poly.rendNode.style.strokeLinecap = "round";
-
-      const shouldPulse =
-        (key === "A" && hintStage === "A") ||
-        (key === "B" && hintStage === "B");
-      poly.rendNode.classList.toggle("jxg-clickable-basket", shouldPulse);
     }
+    const shouldPulse =
+      (key === "A" && hintStage === "A") ||
+      (key === "B" && hintStage === "B");
+    GardenJXG.setPulseClass(poly, shouldPulse);
 
     titleText.setAttribute({ color: theme.primary });
     countText.setAttribute({ color: theme.subtext });
 
     apples.forEach((apple, idx) => {
       const show = idx < count;
-      if (apple.body.rendNode) {
-        apple.body.rendNode.style.fill = theme.appleFill;
-        apple.body.rendNode.style.stroke = theme.appleStroke;
-      }
-      if (apple.leaf.rendNode) {
-        apple.leaf.rendNode.style.fill = theme.leafFill;
-        apple.leaf.rendNode.style.stroke = theme.leafStroke;
-      }
-      apple.body.setAttribute({
-        visible: show,
-        fillColor: theme.appleFill,
-        strokeColor: theme.appleStroke,
-      });
-      apple.leaf.setAttribute({
-        visible: show,
-        fillColor: theme.leafFill,
-        strokeColor: theme.leafStroke,
-      });
+      GardenJXG.setAppleAppearance(apple, theme, show);
     });
   }
 
@@ -251,8 +215,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const applesC = createApplePool(baskets.C, MAX_APPLES * 2, true);
 
   function updateScene() {
-    try {
-      board.suspendUpdate();
+    GardenJXG.updateBoard(board, () => {
       applyBasketStyle("A", applesA, countA);
       applyBasketStyle("B", applesB, countB);
       applyBasketStyle("C", applesC, countA + countB);
@@ -267,10 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ? PALETTE.dimmed.subtext
           : PALETTE.active.subtext,
       });
-    } finally {
-      board.unsuspendUpdate();
-      board.fullUpdate();
-    }
+    });
   }
 
   updateScene();

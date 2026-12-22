@@ -380,8 +380,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 6. Theme & Progressive Dimming Sync
   function updateScene() {
-    try {
-      board.suspendUpdate();
+    GardenJXG.updateBoard(board, () => {
       modeToggle.update();
       const themeA = getColors(GardenJXG.isStageDimmed(hintStage, "A"));
       const themeB = getColors(GardenJXG.isStageDimmed(hintStage, "B"));
@@ -399,10 +398,7 @@ document.addEventListener("DOMContentLoaded", () => {
       labelSum.setAttribute({ color: themeC.c });
       dragZ1.setPulse(hintStage === "A");
       dragTip.setPulse(hintStage === "B");
-    } finally {
-      board.unsuspendUpdate();
-      board.fullUpdate();
-    }
+    });
   }
   updateScene();
 });

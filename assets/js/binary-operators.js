@@ -360,8 +360,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateScene() {
-    try {
-      board.suspendUpdate();
+    GardenJXG.updateBoard(board, () => {
       const dimA = stages.isBefore("A");
       const dimB = stages.isBefore("B");
       const dimOp = stages.isBefore("OP");
@@ -379,9 +378,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (arrowA.rendNode) arrowA.rendNode.style.stroke = tA.a;
       stepperA.wrap.style.border = "1.5px solid " + tA.a;
       stepperA.input.style.color = tA.primary;
-      if (boxA.rendNode) {
-        boxA.rendNode.classList.toggle("jxg-clickable-basket", stages.is("A"));
-      }
+      GardenJXG.setPulseClass(boxA, stages.is("A"));
 
       // Style Input B
       styleBox(boxB, tB.b, tB.b, dimB);
@@ -390,21 +387,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (arrowB.rendNode) arrowB.rendNode.style.stroke = tB.b;
       stepperB.wrap.style.border = "1.5px solid " + tB.b;
       stepperB.input.style.color = tB.primary;
-      if (boxB.rendNode) {
-        boxB.rendNode.classList.toggle("jxg-clickable-basket", stages.is("B"));
-      }
+      GardenJXG.setPulseClass(boxB, stages.is("B"));
       // Style Operator Gate
       const opStroke = dimOp ? tOp.border : tOp.primary;
       styleBox(boxOp, opStroke, tOp.border, dimOp);
       labelOp.setAttribute({ color: tOp.primary });
       opSelect.style.border = "1.5px solid " + opStroke;
       opSelect.style.color = tOp.primary;
-      if (boxOp.rendNode) {
-        boxOp.rendNode.classList.toggle(
-          "jxg-clickable-basket",
-          stages.is("OP"),
-        );
-      }
+      GardenJXG.setPulseClass(boxOp, stages.is("OP"));
       // Style Output Node
       const res = computeResult();
       const outColor = res.isDivZero ? WARN_COLOR : tOut.c;
@@ -416,10 +406,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       arrowOut.setAttribute({ strokeColor: outColor });
       if (arrowOut.rendNode) arrowOut.rendNode.style.stroke = outColor;
-    } finally {
-      board.unsuspendUpdate();
-      board.fullUpdate();
-    }
+    });
   }
   updateScene();
 });

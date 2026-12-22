@@ -446,8 +446,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   function updateScene() {
-    try {
-      board.suspendUpdate();
+    GardenJXG.updateBoard(board, () => {
       modeToggle.update();
       styleRuler(rulerA, "A");
       styleRuler(rulerB, "B");
@@ -465,10 +464,7 @@ document.addEventListener("DOMContentLoaded", () => {
       guideBC.setAttribute({ strokeColor: themeC.c });
       dragA.setPulse(hintStage === "A");
       dragB.setPulse(hintStage === "B");
-    } finally {
-      board.unsuspendUpdate();
-      board.fullUpdate();
-    }
+    });
   }
   updateScene();
 });

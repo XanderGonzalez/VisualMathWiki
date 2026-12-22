@@ -263,17 +263,6 @@ document.addEventListener("DOMContentLoaded", () => {
     return pts;
   }
 
-  function setPolygonStroke(poly, color, width, visible = true) {
-    if (!poly || !poly.borders) return;
-    for (let i = 0; i < poly.borders.length; i++) {
-      poly.borders.at(i).setAttribute({
-        strokeColor: color,
-        strokeWidth: width,
-        visible,
-      });
-    }
-  }
-
   // 1. Top Membership Readout (mini shape icon + SVG-centered "∈ S" / "∉ S") & Reset Button
   const PREVIEW_X = 6.15;
   const PREVIEW_Y = 8.85;
@@ -302,7 +291,7 @@ document.addEventListener("DOMContentLoaded", () => {
       },
     );
     if (poly.rendNode) poly.rendNode.style.pointerEvents = "none";
-    setPolygonStroke(poly, activeColors.primary, 1.2, false);
+    GardenJXG.setPolygonStroke(poly, activeColors.primary, 1.2, false);
     previewShapes[item.id] = poly;
   });
 
@@ -404,22 +393,11 @@ document.addEventListener("DOMContentLoaded", () => {
   );
   // 3. Create Outer Pulse Halos, Selection Halos, Shapes & Generous Hitboxes
   const shapeNodes = shapesData.map((item) => {
-    const pulseHalo = board.create(
-      "polygon",
+    const pulseHalo = GardenJXG.createPulseHalo(
+      board,
       buildCirclePoints(item.x, item.y, item.rPx + 12, 36),
-      {
-        fillColor: activeColors[item.colorKey],
-        fillOpacity: 0,
-        hasInnerPoints: false,
-        vertices: { visible: false, fixed: true },
-        borders: { visible: false },
-        visible: false,
-        highlight: false,
-        fixed: true,
-        layer: 5,
-      },
+      activeColors[item.colorKey],
     );
-    if (pulseHalo.rendNode) pulseHalo.rendNode.style.pointerEvents = "none";
     const ring = board.create(
       "polygon",
       buildCirclePoints(item.x, item.y, item.rPx + 7, 36),
@@ -493,15 +471,14 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   // 4. Sync Progressive Dimming, Outer Pulse Halo, Selection Halo & Top Mini Shape
   function updateScene() {
-    try {
-      board.suspendUpdate();
+    GardenJXG.updateBoard(board, () => {
       const hasSelection = selectedId !== null;
       const setTheme = getColors(!hasSelection);
       setCircle.setAttribute({
         fillColor: setTheme.a,
         fillOpacity: hasSelection ? 0.1 : 0.05,
       });
-      setPolygonStroke(setCircle, setTheme.a, 2.2, true);
+      GardenJXG.setPolygonStroke(setCircle, setTheme.a, 2.2, true);
       setTitle.setAttribute({ color: setTheme.a });
       outsideTitle.setAttribute({ color: setTheme.subtext });
       shapeNodes.forEach(({ item, shape, ring, pulseHalo }) => {
@@ -521,37 +498,15 @@ document.addEventListener("DOMContentLoaded", () => {
           shape.rendNode.style.fillOpacity = isDimmed ? "0.45" : "0.94";
         }
         const haloColor = activeColors[item.colorKey];
-        pulseHalo.setAttribute({
-          visible: shouldPulse,
-          fillColor: haloColor,
-        });
-        if (pulseHalo.rendNode) {
-          pulseHalo.rendNode.style.fill = haloColor;
-          pulseHalo.rendNode.classList.toggle(
-            "jxg-clickable-basket",
-            shouldPulse,
-          );
-        }
-        if (shouldPulse) {
-          GardenJXG.registerPulse(pulseHalo, {
-            min: 0.08,
-            max: 0.36,
-            offset: 0,
-          });
-        } else {
-          GardenJXG.unregisterPulse(pulseHalo);
-          if (pulseHalo.rendNode) {
-            pulseHalo.rendNode.style.fillOpacity = "0";
-          }
-        }
-        setPolygonStroke(
+        GardenJXG.setPulse(pulseHalo, shouldPulse, haloColor);
+        GardenJXG.setPolygonStroke(
           shape,
           isDimmed ? theme.border : theme.primary,
           isSelected ? 1.8 : 1.2,
           true,
         );
         const ringColor = item.member ? activeColors.c : activeColors.red;
-        setPolygonStroke(ring, ringColor, 2.3, isSelected);
+        GardenJXG.setPolygonStroke(ring, ringColor, 2.3, isSelected);
       });
       shapesData.forEach((item) => {
         const poly = previewShapes[item.id];
@@ -565,16 +520,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (poly.rendNode) {
           poly.rendNode.style.fill = fillCol;
         }
-        setPolygonStroke(poly, activeColors.primary, 1.2, show);
+        GardenJXG.setPolygonStroke(poly, activeColors.primary, 1.2, show);
       });
       updateReadout();
       if (!stages.is("done")) {
         GardenJXG.syncCSSAnimations("jxg-basket-pulse");
       }
-    } finally {
-      board.unsuspendUpdate();
-      board.fullUpdate();
-    }
+    });
   }
   updateScene();
 });

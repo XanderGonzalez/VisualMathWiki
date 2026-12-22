@@ -70,33 +70,12 @@ document.addEventListener("DOMContentLoaded", () => {
     return pts;
   }
 
-  function setPolygonStroke(poly, color, width) {
-    if (!poly || !poly.borders) return;
-    for (let i = 0; i < poly.borders.length; i++) {
-      poly.borders.at(i).setAttribute({
-        strokeColor: color,
-        strokeWidth: width,
-      });
-    }
-  }
-
   function createStepButton(cx, cy, symbol, colorKey, onPress) {
-    const pulseHalo = board.create(
-      "polygon",
+    const pulseHalo = GardenJXG.createPulseHalo(
+      board,
       buildRoundedRect(cx, cy, 48, 40, 10),
-      {
-        fillColor: activeColors[colorKey],
-        fillOpacity: 0,
-        hasInnerPoints: false,
-        vertices: { visible: false, fixed: true },
-        borders: { visible: false },
-        visible: false,
-        highlight: false,
-        fixed: true,
-        layer: 5,
-      },
+      activeColors[colorKey],
     );
-    if (pulseHalo.rendNode) pulseHalo.rendNode.style.pointerEvents = "none";
 
     const box = board.create("polygon", buildRoundedRect(cx, cy, 34, 28, 7), {
       fillColor: activeColors[colorKey],
@@ -291,7 +270,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btn.box.rendNode) {
       btn.box.rendNode.style.fill = accent;
     }
-    setPolygonStroke(btn.box, accent, 1.8);
+    GardenJXG.setPolygonStroke(btn.box, accent, 1.8);
     btn.label.setAttribute({ color: enabled ? accent : dimmedColors.subtext });
 
     if (btn.hitZone.rendNode) {
@@ -299,35 +278,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const haloCol = activeColors[btn.colorKey];
-    btn.pulseHalo.setAttribute({
-      visible: shouldPulse,
-      fillColor: haloCol,
-    });
-    if (btn.pulseHalo.rendNode) {
-      btn.pulseHalo.rendNode.style.fill = haloCol;
-      btn.pulseHalo.rendNode.classList.toggle(
-        "jxg-clickable-basket",
-        shouldPulse,
-      );
-    }
-
-    if (shouldPulse) {
-      GardenJXG.registerPulse(btn.pulseHalo, {
-        min: 0.08,
-        max: 0.36,
-        offset: 0,
-      });
-    } else {
-      GardenJXG.unregisterPulse(btn.pulseHalo);
-      if (btn.pulseHalo.rendNode) {
-        btn.pulseHalo.rendNode.style.fillOpacity = "0";
-      }
-    }
+    GardenJXG.setPulse(btn.pulseHalo, shouldPulse, haloCol);
   }
 
   function updateScene() {
-    try {
-      board.suspendUpdate();
+    GardenJXG.updateBoard(board, () => {
       const accent =
         value > 0
           ? activeColors.c
@@ -380,10 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!stages.is("done")) {
         GardenJXG.syncCSSAnimations("jxg-basket-pulse");
       }
-    } finally {
-      board.unsuspendUpdate();
-      board.fullUpdate();
-    }
+    });
   }
   updateScene();
 });
