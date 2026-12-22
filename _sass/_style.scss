@@ -404,6 +404,11 @@ code {
   }
 }
 
+.jxg-scroll-wrapper.jxg-set-membership {
+  width: fit-content;
+  max-width: 100%;
+}
+
 .jxg-embed .JXGtext {
   font-family: inherit;
   font-variant-numeric: tabular-nums;
@@ -736,6 +741,142 @@ code {
   border: 1px solid var(--modulo-border);
   border-radius: 6px;
   background-color: var(--modulo-background);
+}
+
+#decimal-to-fraction {
+  --decimal-accent: #3391ff;
+  --fraction-numerator: #e5a93c;
+  --fraction-base: #52b788;
+  --fraction-power: #fb923c;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px auto;
+  padding: 16px;
+  border: 1px solid $color-border;
+  border-radius: 6px;
+  background-color: $color-box-background;
+  color: $color-primary;
+}
+
+.decimal-to-fraction-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.decimal-to-fraction-label {
+  color: #fff;
+  font-weight: 700;
+}
+
+.decimal-to-fraction-input {
+  box-sizing: border-box;
+  width: 140px;
+  padding: 7px 10px;
+  border: 1px solid var(--decimal-accent);
+  border-radius: 5px;
+  background-color: $color-bg;
+  color: $color-primary;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.decimal-to-fraction-input.is-guided {
+  animation: decimal-input-guidance 1.8s ease-in-out infinite;
+}
+
+.decimal-to-fraction-input:focus-visible {
+  outline: 2px solid $color-link;
+  outline-offset: 2px;
+}
+
+.decimal-to-fraction-input[aria-invalid="true"] {
+  border-color: #fb923c;
+}
+
+.decimal-to-fraction-feedback {
+  color: #fb923c;
+  font-size: 0.85em;
+  text-align: center;
+}
+
+.decimal-to-fraction-feedback[hidden],
+.decimal-to-fraction-equation[hidden] {
+  display: none;
+}
+
+.decimal-to-fraction-equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 1.5em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.decimal-to-fraction-decimal {
+  color: var(--decimal-accent);
+}
+
+.decimal-to-fraction-equals {
+  color: $color-subtext;
+}
+
+.decimal-to-fraction-fraction {
+  display: inline-grid;
+  grid-template-rows: auto auto;
+  min-width: 2.2em;
+  justify-items: center;
+}
+
+.decimal-to-fraction-numerator,
+.decimal-to-fraction-denominator {
+  padding: 0 0.25em;
+}
+
+.decimal-to-fraction-numerator {
+  border-bottom: 2px solid var(--fraction-base);
+  color: var(--fraction-numerator);
+}
+
+.decimal-to-fraction-base {
+  color: var(--fraction-base);
+}
+
+.decimal-to-fraction-denominator sup {
+  margin-left: 0.05em;
+  font-size: 0.65em;
+  color: var(--fraction-power);
+}
+
+@keyframes decimal-input-guidance {
+  0%,
+  100% {
+    filter: brightness(1);
+    box-shadow: 0 0 0 0 rgba(51, 145, 255, 0);
+  }
+  50% {
+    filter: brightness(1.45);
+    box-shadow: 0 0 0 4px rgba(51, 145, 255, 0.32);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decimal-to-fraction-input.is-guided {
+    animation: none;
+    box-shadow: 0 0 0 3px rgba(51, 145, 255, 0.28);
+  }
 }
 
 #modulo-blocks .modulo-block-grid {

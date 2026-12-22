@@ -4,18 +4,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!container || typeof JXG === "undefined" || !window.GardenJXG) return;
 
-  const W = 520;
+  const W = 468;
   const H = 350;
+  const X_MIN = 1.5;
   const X_MAX = 14.6;
   const Y_MAX = 9.8;
 
-  const pxToX = (px) => (px / W) * X_MAX;
+  const pxToX = (px) => (px / W) * (X_MAX - X_MIN);
   const pxToY = (px) => (px / H) * Y_MAX;
 
   const PALETTE = GardenJXG.getPalette(container);
   const board = GardenJXG.createBoard(
     containerId,
-    new Array(0, Y_MAX, X_MAX, 0),
+    new Array(X_MIN, Y_MAX, X_MAX, 0),
     W,
     H,
   );
@@ -25,7 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const activeColors = getColors(false);
   const dimmedColors = getColors(true);
 
-  const SET_X = 4.65;
+  const SET_X = 5.45;
   const SET_Y = 4.15;
   const SET_R_PX = 104;
 
@@ -35,7 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id: "star",
       kind: "star",
       colorKey: "b",
-      x: 3.45,
+      x: 4.25,
       y: 5.15,
       rPx: 19,
       member: true,
@@ -44,7 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id: "hexagon",
       kind: "hexagon",
       colorKey: "teal",
-      x: 5.85,
+      x: 6.65,
       y: 5.15,
       rPx: 17,
       member: true,
@@ -53,7 +54,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id: "heart",
       kind: "heart",
       colorKey: "pink",
-      x: 3.55,
+      x: 4.35,
       y: 3.05,
       rPx: 18,
       member: true,
@@ -62,7 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id: "plus",
       kind: "plus",
       colorKey: "c",
-      x: 5.8,
+      x: 6.6,
       y: 3.05,
       rPx: 17,
       member: true,
@@ -71,7 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id: "crescent",
       kind: "crescent",
       colorKey: "purple",
-      x: 9.85,
+      x: 10.25,
       y: 5.45,
       rPx: 18,
       member: false,
@@ -80,7 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id: "pentagon",
       kind: "pentagon",
       colorKey: "a",
-      x: 12.25,
+      x: 12.65,
       y: 5.45,
       rPx: 18,
       member: false,
@@ -89,7 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id: "arrow",
       kind: "arrow",
       colorKey: "coral",
-      x: 9.85,
+      x: 10.25,
       y: 2.95,
       rPx: 18,
       member: false,
@@ -98,7 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id: "bolt",
       kind: "bolt",
       colorKey: "red",
-      x: 12.25,
+      x: 12.65,
       y: 2.95,
       rPx: 19,
       member: false,
@@ -264,7 +265,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // 1. Top Membership Readout (mini shape icon + SVG-centered "∈ S" / "∉ S") & Reset Button
-  const PREVIEW_X = 6.15;
+  const PREVIEW_X = 6.95;
   const PREVIEW_Y = 8.85;
   const PREVIEW_R_PX = 12;
 
@@ -307,7 +308,7 @@ document.addEventListener("DOMContentLoaded", () => {
     whiteSpace: "nowrap",
   });
   container.appendChild(readoutEl);
-  GardenJXG.placeOverlay(board, container, readoutEl, 7.65, PREVIEW_Y);
+  GardenJXG.placeOverlay(board, container, readoutEl, 8.45, PREVIEW_Y);
 
   function updateReadout() {
     const sel = getSelectedItem();
@@ -386,7 +387,7 @@ document.addEventListener("DOMContentLoaded", () => {
   );
   const outsideTitle = GardenJXG.createText(
     board,
-    new Array(11.05, SET_Y + pxToY(SET_R_PX + 18)),
+    new Array(10.65, SET_Y + pxToY(SET_R_PX + 18)),
     "Outside S",
     "caption",
     { fontSize: 13, color: dimmedColors.subtext },
