@@ -10,4 +10,4 @@ jsxgraph: true
 </div>
 <script src="{{ '/assets/js/integers-number-line.js' | relative_url }}" defer></script>
 
-The integers are closed under [[addition]], [[subtraction]], and [[multiplication]], but not under division. Division of two integers ([[division by zero|with non-zero divisor]]) gives a [[rational numbers|rational number]].
+The integers are closed under [[addition]], [[subtraction]], and [[multiplication]], but not under [[division]]. Division of two integers ([[division by zero|with non-zero divisor]]) gives a [[rational numbers|rational number]].

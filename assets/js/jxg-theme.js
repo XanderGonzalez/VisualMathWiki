@@ -657,7 +657,17 @@ window.GardenJXG = (() => {
       }
     },
     createNumberStepper(PALETTE, opts) {
-      const { initialRaw = "0", ariaLabel = "Value", onValueChange } = opts;
+      const {
+        initialRaw = "0",
+        ariaLabel = "Value",
+        onValueChange,
+        stepValue = 1,
+        minValue,
+        maxValue,
+        increaseSymbol = "▲",
+        decreaseSymbol = "▼",
+        buttonFontSize = 9,
+      } = opts;
       if (!document.getElementById("jxg-hide-native-spinners")) {
         const styleTag = document.createElement("style");
         styleTag.id = "jxg-hide-native-spinners";
@@ -682,7 +692,9 @@ window.GardenJXG = (() => {
       const input = document.createElement("input");
       input.type = "number";
       input.inputMode = "decimal";
-      input.step = "any";
+      input.step = opts.stepValue === undefined ? "any" : String(stepValue);
+      if (minValue !== undefined) input.min = String(minValue);
+      if (maxValue !== undefined) input.max = String(maxValue);
       input.value = initialRaw;
       input.setAttribute("aria-label", ariaLabel);
       Object.assign(input.style, {
@@ -718,7 +730,7 @@ window.GardenJXG = (() => {
           margin: "0",
           backgroundColor: "transparent",
           color: PALETTE.active.subtext || "#9e9689",
-          fontSize: "9px",
+          fontSize: buttonFontSize + "px",
           lineHeight: "1",
           cursor: "pointer",
           display: "flex",
@@ -744,14 +756,27 @@ window.GardenJXG = (() => {
               ? 0
               : Number(trimmed);
           const base = Number.isFinite(parsed) ? parsed : 0;
-          const next = Math.round((base + delta) * 10000) / 10000;
+          const stepped =
+            Math.round((base + delta * stepValue) * 10000) / 10000;
+          const next = Math.min(
+            maxValue === undefined ? Infinity : maxValue,
+            Math.max(minValue === undefined ? -Infinity : minValue, stepped),
+          );
           input.value = String(next);
           if (onValueChange) onValueChange(input.value);
         });
         return btn;
       };
-      const upBtn = makeStepBtn("▲", 1, "Increase " + ariaLabel);
-      const downBtn = makeStepBtn("▼", -1, "Decrease " + ariaLabel);
+      const upBtn = makeStepBtn(
+        increaseSymbol,
+        1,
+        "Increase " + ariaLabel,
+      );
+      const downBtn = makeStepBtn(
+        decreaseSymbol,
+        -1,
+        "Decrease " + ariaLabel,
+      );
       downBtn.style.borderTop =
         "1px solid " + (PALETTE.active.border || "#3a3e41");
       btnCol.appendChild(upBtn);
@@ -761,7 +786,7 @@ window.GardenJXG = (() => {
       input.addEventListener("input", () => {
         if (onValueChange) onValueChange(input.value);
       });
-      return { wrap, input };
+      return { wrap, input, increaseButton: upBtn, decreaseButton: downBtn };
     },
     onTap(node, handler) {
       if (!node || !handler) return;

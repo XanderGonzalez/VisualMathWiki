@@ -48,6 +48,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const aStepper = GardenJXG.createNumberStepper(PALETTE, {
     initialRaw: String(a),
     ariaLabel: "a, number of blocks from 0 to 100",
+    minValue: 0,
+    maxValue: MAX_A,
     onValueChange(raw) {
       updateValue("a", raw);
     },
@@ -63,6 +65,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const bStepper = GardenJXG.createNumberStepper(PALETTE, {
     initialRaw: String(b),
     ariaLabel: "b, group size from 1 to 20",
+    minValue: 1,
+    maxValue: MAX_B,
     onValueChange(raw) {
       updateValue("b", raw);
     },
@@ -91,6 +95,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
   addField("a", aStepper);
   addField("b", bStepper);
+
+  const guidedSteppers = [
+    ["a", aStepper],
+    ["b", bStepper],
+  ];
+  const completedGuidedControls = new Set();
+
+  function updateGuidancePulse() {
+    let nextControl = null;
+    for (const [name] of guidedSteppers) {
+      if (!completedGuidedControls.has(name)) {
+        nextControl = name;
+        break;
+      }
+    }
+
+    guidedSteppers.forEach(([name, stepper]) => {
+      stepper.wrap.classList.toggle(
+        "modulo-guidance-pulse",
+        name === nextControl,
+      );
+    });
+  }
+
+  function markGuidedControlPressed(name) {
+    completedGuidedControls.add(name);
+    updateGuidancePulse();
+  }
+
+  guidedSteppers.forEach(([name, stepper]) => {
+    stepper.wrap.addEventListener("focusin", () => {
+      markGuidedControlPressed(name);
+    });
+  });
 
   const feedback = document.createElement("div");
   feedback.className = "modulo-feedback";
@@ -153,6 +191,8 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 
   function updateValue(name, raw) {
+    markGuidedControlPressed(name);
+    updateStepperButtons(name, raw);
     const input = name === "a" ? aStepper.input : bStepper.input;
     const min = name === "a" ? 0 : 1;
     const max = name === "a" ? MAX_A : MAX_B;
@@ -181,6 +221,28 @@ document.addEventListener("DOMContentLoaded", () => {
       b = value;
     }
     updateVisualization();
+  }
+
+  function updateStepperButtons(name, raw) {
+    const stepper = name === "a" ? aStepper : bStepper;
+    const min = name === "a" ? 0 : 1;
+    const max = name === "a" ? MAX_A : MAX_B;
+    const trimmed = String(raw).trim();
+    const value = Number(trimmed);
+    const hasNumericValue = trimmed !== "" && Number.isFinite(value);
+    const disableDecrease = hasNumericValue && value <= min;
+    const disableIncrease = hasNumericValue && value >= max;
+
+    stepper.decreaseButton.disabled = disableDecrease;
+    stepper.increaseButton.disabled = disableIncrease;
+    stepper.decreaseButton.style.opacity = disableDecrease ? "0.45" : "1";
+    stepper.increaseButton.style.opacity = disableIncrease ? "0.45" : "1";
+    stepper.decreaseButton.style.cursor = disableDecrease
+      ? "not-allowed"
+      : "pointer";
+    stepper.increaseButton.style.cursor = disableIncrease
+      ? "not-allowed"
+      : "pointer";
   }
 
   function updateVisualization() {
@@ -238,5 +300,8 @@ document.addEventListener("DOMContentLoaded", () => {
     emptyMessage.hidden = a !== 0;
   }
 
+  updateGuidancePulse();
+  updateStepperButtons("a", a);
+  updateStepperButtons("b", b);
   updateVisualization();
 });

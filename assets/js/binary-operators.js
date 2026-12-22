@@ -158,7 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     },
     "equation",
-    { fontSize: 26, color: PALETTE.active.primary },
+    { fontSize: 36, color: PALETTE.active.primary },
   );
 
   GardenJXG.createResetButton(board, PALETTE, new Array(14.1, 9.15), () => {

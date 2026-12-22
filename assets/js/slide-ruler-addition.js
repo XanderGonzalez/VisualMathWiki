@@ -75,15 +75,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 1. Top Control Bar (y = 9.15)
   const modeToggle = GardenJXG.createModePill(board, PALETTE, {
-    x1: 0.5,
-    x2: 4.3,
+    x1: 0.25,
+    x2: 4.55,
     y1: 8.82,
     y2: 9.48,
     leftLabel: "Rational ℚ",
-    rightLabel: "Real ℝ",
+    rightLabel: "Decimals 𝔻",
     isLeftActive: () => mode === "rational",
     onToggle: () => {
-      mode = mode === "rational" ? "real" : "rational";
+      mode = mode === "rational" ? "decimal" : "rational";
       valA = snapValue(valA);
       valB = snapValue(valB);
       syncAllHandles();
@@ -171,7 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const majorTicks = new Array();
     const majorLabels = new Array();
     const rationalTicks = new Array();
-    const realTicks = new Array();
+    const decimalTicks = new Array();
 
     for (let u = minUnit; u <= maxUnit; u++) {
       const maj = board.create(
@@ -245,7 +245,7 @@ document.addEventListener("DOMContentLoaded", () => {
               fixed: true,
             },
           );
-          realTicks.push(dTick);
+          decimalTicks.push(dTick);
         }
       }
     }
@@ -256,7 +256,7 @@ document.addEventListener("DOMContentLoaded", () => {
       majorTicks,
       majorLabels,
       rationalTicks,
-      realTicks,
+      decimalTicks,
     };
   }
 
@@ -439,8 +439,8 @@ document.addEventListener("DOMContentLoaded", () => {
       seg.setAttribute({ visible: isRational, strokeColor: theme.subtext });
       if (seg.rendNode) seg.rendNode.style.stroke = theme.subtext;
     }
-    for (let i = 0; i < ruler.realTicks.length; i++) {
-      const seg = ruler.realTicks[i];
+    for (let i = 0; i < ruler.decimalTicks.length; i++) {
+      const seg = ruler.decimalTicks[i];
       seg.setAttribute({ visible: !isRational, strokeColor: theme.subtext });
       if (seg.rendNode) seg.rendNode.style.stroke = theme.subtext;
     }

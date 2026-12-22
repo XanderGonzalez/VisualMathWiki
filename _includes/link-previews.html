@@ -79,8 +79,13 @@
           tooltipContentHtml += iframe.contentWindow.document.querySelector('content').innerHTML
 
           tooltipContent.innerHTML = tooltipContentHtml
-          tooltipContent.querySelectorAll("script, .jxg-scroll-wrapper, .jxg-custom-scrollbar").forEach((el) => el.remove());
-          linkHistories[event.target.href] = tooltipContentHtml
+          tooltipContent
+            .querySelectorAll(
+              "script, .jxg-scroll-wrapper, .jxg-custom-scrollbar, " +
+                "#decimal-to-fraction, #decimal-power-10",
+            )
+            .forEach((el) => el.remove());
+          linkHistories[event.target.href] = tooltipContent.innerHTML
 
           tooltipWrapper.style.display = 'block';
           setTimeout(function() {

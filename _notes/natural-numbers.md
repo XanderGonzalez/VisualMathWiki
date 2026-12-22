@@ -10,4 +10,4 @@ jsxgraph: true
 </div>
 <script src="{{ '/assets/js/single-apple-basket.js' | relative_url }}" defer></script>
 
-The natural numbers are closed under [[addition]] and [[multiplication]], but not under [[subtraction]] and division.
+The natural numbers are closed under [[addition]] and [[multiplication]], but not under [[subtraction]] and [[division]].
