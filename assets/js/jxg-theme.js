@@ -245,7 +245,7 @@ window.GardenJXG = (() => {
             scrollWrapper.addEventListener(
               "scroll",
               () => {
-                board.cPos = null;
+                board.cPos = [];
               },
               { passive: true },
             );

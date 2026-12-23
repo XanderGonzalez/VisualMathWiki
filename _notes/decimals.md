@@ -7,3 +7,4 @@ title: Decimals
 <div id="decimal-to-fraction"></div>
 <script src="{{ '/assets/js/decimal-to-fraction.js' | relative_url }}" defer></script>
 
+A decimal with non-terminating fractional part may be rational or irrational. The fractional part repeats for rational numbers, but not for irrational numbers.

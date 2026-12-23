@@ -3,7 +3,7 @@ title: Natural numbers
 jsxgraph: true
 ---
 
-**Natural numbers** ($\mathbb{N}$) are $0, 1, 2, 3, 4,$ etc. $0$ is sometimes excluded. The answer to "how many" is usually a natural number. Counting how many apples are in a basket gives a natural number:
+**Natural numbers** ($\mathbb{N}$) are 0, 1, 2, 3, 4, etc. 0 is sometimes excluded. The answer to "how many" is usually a natural number. Counting how many apples are in a basket gives a natural number:
 
 <div class="jxg-scroll-wrapper">
   <div id="single-apple-basket" class="jxg-thin"></div>

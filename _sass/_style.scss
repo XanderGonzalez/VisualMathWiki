@@ -395,6 +395,11 @@ code {
   cursor: pointer;
 }
 
+#rational-number-line .jxg-clickable-basket {
+  animation: jxg-basket-pulse 1.8s ease-in-out infinite;
+  cursor: grab;
+}
+
 .jxg-scroll-wrapper.jxg-tall {
   max-width: 522px;
 
@@ -815,8 +820,20 @@ code {
 }
 
 .decimal-to-fraction-input.is-guided,
-.decimal-power-10-stepper.is-guided {
+.decimal-power-10-stepper.is-guided,
+.rational-number-line-controls.is-guided {
   animation: decimal-input-guidance 1.8s ease-in-out infinite;
+}
+
+#rational-number-line .rational-number-line-controls {
+  button:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  button:focus-visible {
+    outline: 2px solid $color-link;
+    outline-offset: 1px;
+  }
 }
 
 .decimal-power-10-stepper[aria-invalid="true"] {
@@ -916,7 +933,8 @@ code {
 
 @media (prefers-reduced-motion: reduce) {
   .decimal-to-fraction-input.is-guided,
-  .decimal-power-10-stepper.is-guided {
+  .decimal-power-10-stepper.is-guided,
+  .rational-number-line-controls.is-guided {
     animation: none;
     box-shadow: 0 0 0 3px rgba(51, 145, 255, 0.28);
   }
