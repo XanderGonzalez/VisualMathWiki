@@ -41,12 +41,25 @@
   #graph-wrapper > svg {
     max-width: 100%;
     display: block;
+    cursor: grab;
+  }
+
+  #graph-wrapper > svg:active {
+    cursor: grabbing;
   }
 </style>
 
 <div id="graph-wrapper">
   <script>
-        window.addEventListener("load", loadGraph);
+        const graphDetails = document.getElementById("related-pages-graph");
+        let graphLoaded = false;
+
+        graphDetails.addEventListener("toggle", () => {
+          if (graphDetails.open && !graphLoaded) {
+            graphLoaded = true;
+            loadGraph();
+          }
+        });
 
         function loadGraph() {
           var oScript = document.createElement("script");
@@ -303,6 +316,16 @@
 
             zoomHandler(svg);
             restart();
+
+            const currentNode = nodesData.find((node) => isCurrentPath(node.path));
+
+            if (currentNode) {
+              const centerTransform = d3.zoomIdentity.translate(
+                width / 2 - currentNode.x,
+                height / 2 - currentNode.y
+              );
+              svg.call(zoomHandler.transform, centerTransform);
+            }
 
             function isCurrentPath(notePath) {
               return window.location.pathname.includes(notePath)

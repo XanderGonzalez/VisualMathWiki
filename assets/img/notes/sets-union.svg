@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 420 280"
+     width="420"
+     height="280"
+     role="img"
+     aria-labelledby="union-title union-desc">
+  <title id="union-title">Union of sets X and Y (X ∪ Y)</title>
+  <desc id="union-desc">Two overlapping circles representing sets X and Y, with both circles and their overlap shaded to show X union Y.</desc>
+
+  <defs>
+    <!-- Single unified path shape for X ∪ Y so the fill is flat with no double-opacity seam -->
+    <clipPath id="union-clip">
+      <circle cx="165" cy="150" r="88" />
+      <circle cx="255" cy="150" r="88" />
+    </clipPath>
+  </defs>
+
+  <!-- Background container -->
+  <rect x="8" y="8" width="404" height="264" rx="14"
+        fill="#141821" stroke="#2c3547" stroke-width="2" />
+
+  <!-- Heading label -->
+  <text x="210" y="42"
+        text-anchor="middle"
+        fill="#eef2f9"
+        font-family="system-ui, -apple-system, sans-serif"
+        font-size="22"
+        font-weight="700">X ∪ Y</text>
+
+  <!-- Flat shaded union region (covers X, Y, and X ∩ Y evenly) -->
+  <rect x="60" y="55" width="300" height="190"
+        fill="#3b82f6"
+        fill-opacity="0.34"
+        clip-path="url(#union-clip)" />
+
+  <!-- Circle outlines -->
+  <circle cx="165" cy="150" r="88"
+          fill="none"
+          stroke="#60a5fa"
+          stroke-width="2.5" />
+  <circle cx="255" cy="150" r="88"
+          fill="none"
+          stroke="#f59e0b"
+          stroke-width="2.5" />
+
+  <!-- Set labels -->
+  <text x="132" y="157"
+        text-anchor="middle"
+        fill="#dbeafe"
+        font-family="system-ui, -apple-system, sans-serif"
+        font-size="24"
+        font-weight="600">X</text>
+
+  <text x="288" y="157"
+        text-anchor="middle"
+        fill="#fef3c7"
+        font-family="system-ui, -apple-system, sans-serif"
+        font-size="24"
+        font-weight="600">Y</text>
+</svg>

@@ -4,7 +4,9 @@ layout: default
 
 <article>
   <div>
-    <h1>{{ page.title }}</h1>
+    <div class="note-title-row">
+      <h1>{{ page.title }}</h1>
+    </div>
     <time datetime="{{ page.last_modified_at | date_to_xmlschema }}">{% if page.type != 'pages' %}
       Last updated on {{ page.last_modified_at | date: "%B %-d, %Y" }}
       {% endif %}
@@ -35,6 +37,9 @@ layout: default
 
 <hr>
 
-<h2 style="margin-bottom: 24px;">Graph view of related pages:</h2>
+<details id="related-pages-graph" class="related-pages-graph">
+  <summary class="related-pages-graph-summary">Graph view of related pages</summary>
+  {% include notes_graph.html %}
+</details>
 
-{% include notes_graph.html %}
+<script src="{{ '/assets/js/note-sections.js' | relative_url }}" defer></script>

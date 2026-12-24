@@ -11,3 +11,5 @@ A **function** maps each element of a [[set]] $X$ to one element of a set $Y$. W
 <script src="/assets/js/mod10-functions.js"></script>
 
 The above function is notated $$f :  \mathbb{Z}_{10} \to \mathbb{Z}_{10}$$
+
+### Domain and range
