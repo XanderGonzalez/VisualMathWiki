@@ -265,7 +265,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateGuidance() {
-    denominatorField.classList.toggle(
+    denominatorStepper.wrap.classList.toggle(
       "is-guided",
       guidanceStage === "denominator",
     );

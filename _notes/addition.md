@@ -12,12 +12,12 @@ jsxgraph: true
 
 Adding 1 to a natural number is the same as counting. Addition is [[commutative property|commutative]], [[associative property|associative]], and has the [[identity element|identity]] 0. The [[additive inverse]] of $a$ is $-a$, and addition by $-a$ gives [[subtraction]].
 
-Addition with [[integers]] (including [[negative numbers|negatives]]) is visualized with scales:
+Addition with [[integers]] (including [[negative numbers|negatives]]) is visualized with counting blocks. Each block represents $+1$ or $-1$, and a $+$ $-$ pair cancels to zero:
 
-<div class="jxg-scroll-wrapper jxg-tall">
-  <div id="scales-addition" class="jxg-embed"></div>
+<div class="jxg-scroll-wrapper">
+  <div id="integer-blocks-addition" class="jxg-embed"></div>
 </div>
-<script src="{{ '/assets/js/scales-addition.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/js/integer-blocks-addition.js' | relative_url }}" defer></script>
 
 Addition with [[rational numbers]] and [[decimals]] is visualized with a slide rule:
 

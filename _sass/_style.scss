@@ -64,6 +64,11 @@ footer {
   padding-top: 1em;
 }
 
+body:has(.related-pages-graph:not([open])) footer {
+  margin-top: 0;
+  padding-top: 1.5em;
+}
+
 img {
   max-width: 100%;
   display: block;
@@ -202,7 +207,7 @@ h6 {
 
 .wiki-toc-toggle:after {
   position: relative;
-  top: 2px;
+  top: 1px;
   content: "";
   display: block;
   width: 0;
@@ -264,12 +269,16 @@ h6 {
 
 .related-pages-graph-summary {
   padding: 0.35em 0.65em;
-  margin-bottom: 24px;
+  margin-bottom: 0;
   color: $color-primary;
   cursor: pointer;
   font-size: 1.5em;
   font-weight: 700;
   line-height: 1.3;
+}
+
+.related-pages-graph[open] > .related-pages-graph-summary {
+  margin-bottom: 24px;
 }
 
 a {
@@ -813,8 +822,13 @@ code {
   gap: 20px;
 }
 
-#modulo-blocks .modulo-guidance-pulse {
+#modulo-blocks .modulo-guidance-pulse,
+#integer-blocks-addition .integer-blocks-guidance-pulse {
   animation: modulo-control-guidance 1.8s ease-in-out infinite;
+}
+
+#integer-blocks-addition .integer-blocks-guidance-pulse {
+  animation-delay: -0.9s;
 }
 
 @keyframes modulo-control-guidance {
@@ -830,7 +844,8 @@ code {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #modulo-blocks .modulo-guidance-pulse {
+  #modulo-blocks .modulo-guidance-pulse,
+  #integer-blocks-addition .integer-blocks-guidance-pulse {
     animation: none;
     box-shadow: 0 0 0 3px rgba(51, 145, 255, 0.28);
   }
@@ -988,7 +1003,7 @@ code {
 
 .decimal-to-fraction-input.is-guided,
 .decimal-power-10-stepper.is-guided,
-.rational-number-line-controls.is-guided {
+.rational-number-line-controls .jxg-number-stepper.is-guided {
   animation: decimal-input-guidance 1.8s ease-in-out infinite;
 }
 
@@ -1101,7 +1116,7 @@ code {
 @media (prefers-reduced-motion: reduce) {
   .decimal-to-fraction-input.is-guided,
   .decimal-power-10-stepper.is-guided,
-  .rational-number-line-controls.is-guided {
+  .rational-number-line-controls .jxg-number-stepper.is-guided {
     animation: none;
     box-shadow: 0 0 0 3px rgba(51, 145, 255, 0.28);
   }
