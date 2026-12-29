@@ -1,7 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 393 370" width="393" height="370">
-  <g fill="none" stroke="#FFF" stroke-width="20">
-    <circle cx="186.50" cy="100.00" r="100" />
-    <circle cx="273.00" cy="250.00" r="100" />
-    <circle cx="100.00" cy="250.00" r="100" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="41 33.1 118 133.8" width="118" height="134">
+  <defs>
+    <!-- Identical 7-color ROYGBIV gradient along the length of each arm -->
+    <linearGradient id="symmetricRainbow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#EF4444" />     <!-- Red -->
+      <stop offset="16.6%" stop-color="#F97316" />  <!-- Orange -->
+      <stop offset="33.3%" stop-color="#EAB308" />  <!-- Yellow -->
+      <stop offset="50%" stop-color="#22C55E" />    <!-- Green -->
+      <stop offset="66.6%" stop-color="#3B82F6" />  <!-- Blue -->
+      <stop offset="83.3%" stop-color="#4F46E5" />  <!-- Indigo -->
+      <stop offset="100%" stop-color="#9333EA" />   <!-- Violet -->
+    </linearGradient>
+
+    <!-- Clip paths to isolate the exact intersection geometry -->
+    <clipPath id="leftArmClip">
+      <rect x="20" y="80" width="136" height="40" rx="20" transform="rotate(62 88 100)" />
+    </clipPath>
+    <clipPath id="rightArmClip">
+      <rect x="44" y="80" width="136" height="40" rx="20" transform="rotate(118 112 100)" />
+    </clipPath>
+  </defs>
+
+  <!-- Outer White Border (thinner 2.5px visible rim) -->
+  <g stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">
+    <rect x="20" y="80" width="136" height="40" rx="20" transform="rotate(62 88 100)" fill="#FFFFFF" />
+    <rect x="44" y="80" width="136" height="40" rx="20" transform="rotate(118 112 100)" fill="#FFFFFF" />
+  </g>
+
+  <!-- Base Left Arm -->
+  <rect 
+    x="20" 
+    y="80" 
+    width="136" 
+    height="40" 
+    rx="20" 
+    transform="rotate(62 88 100)" 
+    fill="url(#symmetricRainbow)" 
+    fill-opacity="0.88" 
+  />
+
+  <!-- Base Right Arm -->
+  <rect 
+    x="44" 
+    y="80" 
+    width="136" 
+    height="40" 
+    rx="20" 
+    transform="rotate(118 112 100)" 
+    fill="url(#symmetricRainbow)" 
+    fill-opacity="0.88" 
+  />
+
+  <!-- White Center Diamond Intersection -->
+  <g clip-path="url(#leftArmClip)">
+    <g clip-path="url(#rightArmClip)">
+      <rect 
+        x="44" 
+        y="80" 
+        width="136" 
+        height="40" 
+        rx="20" 
+        transform="rotate(118 112 100)" 
+        fill="#FFFFFF" 
+      />
+    </g>
   </g>
 </svg>
