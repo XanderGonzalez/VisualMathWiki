@@ -454,10 +454,14 @@ code {
   white-space: nowrap;
   text-decoration: none;
   border-bottom: none;
-  padding: 0.0625rem 0.4rem;
-  margin-left: -0.4rem;
+  padding: 0.35rem 0.8rem;
+  margin-left: -0.8rem;
   border-radius: 6px;
   color: $color-primary;
+
+  &::after {
+    display: none;
+  }
 
   img {
     height: clamp(36px, 6.25vw, 48px);
