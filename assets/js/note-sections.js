@@ -95,8 +95,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   toc.append(toggle, tocList);
   const titleRow = document.querySelector(".note-title-row");
+  const articleTools = titleRow?.querySelector(".wiki-article-tools");
 
-  if (titleRow) {
+  if (articleTools) {
+    articleTools.prepend(toc);
+  } else if (titleRow) {
     titleRow.append(toc);
   } else {
     content.prepend(toc);

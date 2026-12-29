@@ -6,6 +6,14 @@ layout: default
   <div>
     <div class="note-title-row">
       <h1>{{ page.title }}</h1>
+      <div class="wiki-article-tools">
+        <a
+          class="wiki-talk-link"
+          href="{{ '/talk/' | append: page.slug | append: '/' | relative_url }}"
+          aria-label="Talk page for {{ page.title }}"
+          >Talk page</a
+        >
+      </div>
     </div>
     <time datetime="{{ page.last_modified_at | date_to_xmlschema }}">{% if page.type != 'pages' %}
       Last updated on {{ page.last_modified_at | date: "%B %-d, %Y" }}
