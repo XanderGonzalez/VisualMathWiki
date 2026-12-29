@@ -17,6 +17,13 @@ bundle exec jekyll build &&
 
 The site is served at `http://127.0.0.1:4000`. Run the Jekyll build and Pagefind indexing steps again after content changes so search reflects the latest generated pages.
 
+## Visual UI Verification
+
+- For frontend changes, verify the generated site in a browser at the reference viewport when one is provided.
+- Run Pagefind after each Jekyll build before checking the search UI; Jekyll alone does not generate the Pagefind assets.
+- Inspect the real generated page rather than relying on injected CSS or markup for final verification.
+- If a build or preview is blocked, report the exact error and distinguish missing generated assets from a styling defect. Check the installed Ruby and Bundler against `Gemfile.lock` rather than changing dependency files to bypass a local version mismatch.
+
 ## Module Structure & Initialization
 
 - Wrap every widget script in `document.addEventListener("DOMContentLoaded", () => { ... });` with a `const containerId = "...";` string matching the target element ID.
