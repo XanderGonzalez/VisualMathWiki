@@ -131,7 +131,15 @@ h6 {
 }
 
 .wiki-talk-link {
-  font-size: 0.88em;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3em 0.65em;
+  border: 1px solid $color-border;
+  border-radius: 3px;
+  background: $color-bg;
+  font-size: 0.85em;
+  line-height: 1.35;
+  text-decoration: none;
 }
 
 @media (min-width: 700px) {
